@@ -252,6 +252,14 @@ here, against the errors found so far, which are those of the checkers
 before this one: an entry that passes is returned without its level,
 one that fails is left out.  Tested after this checker, the level would
 count this checker's errors too."
+  ;; The copies go after the user's entries, and flycheck runs only the
+  ;; first entry of a list that it can use.  So if the user chained
+  ;; `tex-chktex' after `lsp-ltex-plus' and the selected `lsp' has
+  ;; `proselint' in its list, this checker's list is (tex-chktex
+  ;; proselint) during the check, and `proselint' does not run where the
+  ;; mode is on.  Putting the copies first would drop `tex-chktex'
+  ;; instead: flycheck cannot run two continuations from one checker.
+  ;; The user chooses by chaining one of the two after the other.
   (let ((name-of #'lsp-ltex-plus--flycheck-next-symbol)
         (user-names (mapcar #'lsp-ltex-plus--flycheck-next-symbol
                             (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))))
