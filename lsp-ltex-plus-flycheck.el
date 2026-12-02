@@ -68,12 +68,6 @@
 The checker's predicate, so that it is never chosen for a buffer this
 package is not checking, whatever `flycheck-checkers' says.")
 
-(defvar lsp-ltex-plus--flycheck-copied nil
-  "The checkers this package last copied after `lsp-ltex-plus'.
-Replaced before every check by the list of that buffer's selected
-checker.  A checker in `lsp-ltex-plus''s list that is not here was
-chained there by the user, and is never touched.")
-
 (defvar-local lsp-ltex-plus--flycheck-previous-checker nil
   "The buffer's `flycheck-checker' before this package set it.
 Put back when the buffer is detached, unless the user changed the
@@ -143,19 +137,27 @@ The `:start' function of the checker.  There is nothing to wait for:
 the server pushes, the connection layer stores, and a check is the
 moment flycheck reads what is stored.
 
-First it rebuilds this checker's list of next checkers from the
-buffer's selected checker (see `lsp-ltex-plus--flycheck-copy-next').
-Flycheck reads that list inside the call to CALLBACK, so no check in
-another buffer can change it in between."
-  (lsp-ltex-plus--flycheck-copy-next
-   (and flycheck-checker
-        (not (eq flycheck-checker 'lsp-ltex-plus))
-        (flycheck-valid-checker-p flycheck-checker)
-        flycheck-checker))
-  (funcall callback 'finished
-           (mapcar (pcase-lambda (`(,diagnostic . ,place))
-                     (lsp-ltex-plus--flycheck-error diagnostic nil place))
-                   (lsp-ltex-plus--diagnostic-places))))
+Around the call to CALLBACK, the next checkers of the buffer's selected
+checker are added to this checker's list (see
+`lsp-ltex-plus--flycheck-copies'), and removed again when it returns.
+Flycheck reads that list inside the call, so the copies are seen by
+this check only, and at any other time the list holds only the entries
+the user put there."
+  (let* ((other (and flycheck-checker
+                     (not (eq flycheck-checker 'lsp-ltex-plus))
+                     (flycheck-valid-checker-p flycheck-checker)
+                     flycheck-checker))
+         (copies (lsp-ltex-plus--flycheck-copies other))
+         (errors (mapcar (pcase-lambda (`(,diagnostic . ,place))
+                           (lsp-ltex-plus--flycheck-error diagnostic nil place))
+                         (lsp-ltex-plus--diagnostic-places))))
+    (unwind-protect
+        (progn
+          (dolist (entry copies)
+            (flycheck-add-next-checker 'lsp-ltex-plus entry t))
+          (funcall callback 'finished errors))
+      (dolist (entry copies)
+        (flycheck-remove-next-checker 'lsp-ltex-plus entry)))))
 
 (defun lsp-ltex-plus--flycheck-verify (_checker)
   "Describe the checker's state in this buffer for `flycheck-verify-setup'."
@@ -240,57 +242,37 @@ that is not attached to flycheck, or where flycheck is off."
 ENTRY is a checker or (LEVEL . CHECKER)."
   (if (consp entry) (cdr entry) entry))
 
-(defun lsp-ltex-plus--flycheck-copy-next (other)
-  "Make this checker's list of next checkers a copy of OTHER's.
-Called by the checker's start function with the buffer's selected
-checker as OTHER, or nil when this checker is the one selected.  The
-list becomes the entries the user chained after this checker,
-followed by OTHER's entries, if any, in their order, without this
-checker and without the checkers the user chained.  An entry's level is
-tested here, against the errors found so far, which are those of the
-checkers before this one: an entry that passes is copied without its
-level, one that fails is left out.  Tested after this checker, the
-level would count this checker's errors too.  What an earlier check
-copied from another checker's list is replaced.  The names copied are
-kept in `lsp-ltex-plus--flycheck-copied'."
-  (let* ((name-of #'lsp-ltex-plus--flycheck-next-symbol)
-         (mine (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))
-         (users (seq-remove (lambda (entry)
-                              (memq (funcall name-of entry)
-                                    lsp-ltex-plus--flycheck-copied))
-                            mine))
-         (user-names (mapcar name-of users))
-         (copies (seq-remove (lambda (entry)
-                               (let ((name (funcall name-of entry)))
-                                 (or (eq name 'lsp-ltex-plus)
-                                     (memq name user-names))))
-                             (and other (flycheck-checker-get other 'next-checkers))))
-         ;; A level is tested now, while the errors are OTHER's alone:
-         ;; once this checker reports, its own would count too.
-         (copies (delq nil (mapcar (lambda (entry)
-                                     (cond
-                                      ((not (consp entry)) entry)
-                                      ((or (eq (car entry) t)
-                                           (flycheck-has-max-current-errors-p (car entry)))
-                                       (cdr entry))))
-                                   copies)))
-         (wanted (append users copies)))
-    (setq lsp-ltex-plus--flycheck-copied (mapcar name-of copies))
-    (unless (equal wanted mine)
-      (lsp-ltex-plus--log "flycheck checkers after lsp-ltex-plus, copied from %s: %S"
-                          other wanted)
-      (dolist (entry mine)
-        (flycheck-remove-next-checker 'lsp-ltex-plus entry))
-      (dolist (entry wanted)
-        (flycheck-add-next-checker 'lsp-ltex-plus entry t)))))
+(defun lsp-ltex-plus--flycheck-copies (other)
+  "Return the entries of OTHER's next checkers to run after this checker.
+OTHER is the buffer's selected checker, or nil when this checker is
+the one selected, which gives nil.  The entries come in OTHER's order,
+without this checker and without the checkers the user chained after
+this one, which keep the user's entries.  An entry's level is tested
+here, against the errors found so far, which are those of the checkers
+before this one: an entry that passes is returned without its level,
+one that fails is left out.  Tested after this checker, the level would
+count this checker's errors too."
+  (let ((name-of #'lsp-ltex-plus--flycheck-next-symbol)
+        (user-names (mapcar #'lsp-ltex-plus--flycheck-next-symbol
+                            (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))))
+    (delq nil
+          (mapcar (lambda (entry)
+                    (let ((name (funcall name-of entry)))
+                      (cond
+                       ((or (eq name 'lsp-ltex-plus) (memq name user-names)) nil)
+                       ((not (consp entry)) entry)
+                       ((or (eq (car entry) t)
+                            (flycheck-has-max-current-errors-p (car entry)))
+                        name))))
+                  (and other (flycheck-checker-get other 'next-checkers))))))
 
 (defun lsp-ltex-plus--flycheck-chain-after (other)
   "Chain this checker after OTHER, and OTHER's next checkers after this one.
 Flycheck runs only the first checker in a list of next checkers that
 can run here.  This checker goes first in OTHER's list, and is moved
 back to the front if something put another checker ahead of it, so it
-runs after OTHER.  The checkers in OTHER's list are copied to this
-checker's list when it runs (`lsp-ltex-plus--flycheck-copy-next'), so
+runs after OTHER.  The checkers in OTHER's list are added to this
+checker's list while it runs (see `lsp-ltex-plus--flycheck-start'), so
 they run after this one.  OTHER keeps them too: where the mode is off, the
 predicate stops this checker, and flycheck goes on to them from OTHER's
 list.  Flycheck runs a next checker only if it is listed in
