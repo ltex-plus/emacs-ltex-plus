@@ -1,6 +1,7 @@
 ---
 
-# The checks MELPA's reviewers run, on every push: melpazoid
+# The checks MELPA's reviewers run, on every push to main and to merged
+# and on every pull request: melpazoid
 # <https://github.com/riscy/melpazoid> byte-compiles the package as
 # package-build would, runs package-lint and checkdoc over it, and looks
 # for the habits MELPA asks packages to avoid.
@@ -18,7 +19,7 @@ name: melpazoid
 
 on:  # yamllint disable-line rule:truthy
   push:
-    branches: [main]
+    branches: [main, merged]
   pull_request:
   workflow_dispatch:
 

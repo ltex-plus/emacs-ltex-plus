@@ -1,5 +1,6 @@
 # Byte-compilation, checkdoc and the offline ERT suite, on every push to
-# main and every pull request.  Flycheck, which the checker in
+# main and to merged (the branch that holds the work not yet in main),
+# and on every pull request.  Flycheck, which the checker in
 # lsp-ltex-plus-flycheck.el is written against, is fetched at its latest
 # release so those tests run rather than skip.
 #
@@ -25,7 +26,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, merged]
   pull_request:
 
 concurrency:
