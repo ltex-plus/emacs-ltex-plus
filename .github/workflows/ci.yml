@@ -4,6 +4,12 @@
 # lsp-ltex-plus-flycheck.el is written against, is fetched at its latest
 # release so those tests run rather than skip.
 #
+# A second job runs the same `make check' on the oldest pair this
+# package declares: Emacs 29.1 with flycheck 32, which the README names
+# as the floor.  Flycheck 32 needs dash and pkg-info (which needs epl);
+# their .el files are copied next to flycheck.el, the one directory the
+# test runner puts on the load path.
+#
 # The live tests run in a job of their own, against the latest released
 # `ltex-ls-plus' (bundled JDK included).  The release tag is the cache
 # key, so the 300 MB tarball is downloaded once per new release and a
@@ -64,6 +70,36 @@ jobs:
             https://github.com/flycheck/flycheck.git "${RUNNER_TEMP}/flycheck"
           echo "LTEX_PLUS_FLYCHECK_DIR=${RUNNER_TEMP}/flycheck" >> "$GITHUB_ENV"
           echo "flycheck ${tag}"
+
+      - name: Report version
+        run: emacs --version | head -1
+
+      - run: make check
+
+  flycheck-floor:
+    runs-on: ubuntu-latest
+    name: Emacs 29.1 with flycheck 32
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: '29.1'
+
+      - name: Fetch flycheck 32 and what it requires
+        run: |
+          src="${RUNNER_TEMP}/src"
+          lib="${RUNNER_TEMP}/flycheck"
+          mkdir -p "${src}" "${lib}"
+          git clone --quiet --depth 1 --branch 32 \
+            https://github.com/flycheck/flycheck.git "${src}/flycheck"
+          git clone --quiet --depth 1 https://github.com/magnars/dash.el.git "${src}/dash"
+          git clone --quiet --depth 1 https://github.com/emacsorphanage/pkg-info.git "${src}/pkg-info"
+          git clone --quiet --depth 1 https://github.com/cask/epl.git "${src}/epl"
+          cp "${src}/flycheck/flycheck.el" "${src}/dash/dash.el" \
+             "${src}/pkg-info/pkg-info.el" "${src}/epl/epl.el" "${lib}/"
+          echo "LTEX_PLUS_FLYCHECK_DIR=${lib}" >> "$GITHUB_ENV"
+          grep -m1 '^;; Version' "${lib}/flycheck.el"
 
       - name: Report version
         run: emacs --version | head -1
