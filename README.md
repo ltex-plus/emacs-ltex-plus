@@ -393,7 +393,7 @@ Flymake is the default because it is part of Emacs and takes any number of backe
 
 Flycheck 32 or later must be installed; this package does not depend on it. When flycheck is chosen but cannot be loaded, flymake is used and a warning says so, once per session. The setting is read when the mode turns on in a buffer, so a buffer already being checked keeps its front-end until you toggle the mode off and on.
 
-With flycheck chosen, turning the mode on selects the `lsp-ltex-plus` checker as the buffer's `flycheck-checker` and turns `flycheck-mode` on if it is off; turning the mode off puts back whatever checker was selected before. Flycheck runs one checker per buffer, so a checker you also want in the same buffer — `tex-chktex` in a LaTeX file, `proselint` in Markdown — is chained after this one:
+With flycheck chosen, turning the mode on selects the `lsp-ltex-plus` checker as the buffer's `flycheck-checker` and turns `flycheck-mode` on if it is off; turning the mode off puts back whatever checker was selected before. If another checker is selected in the buffer, before or after the mode is turned on — lsp-mode selects `lsp` — it stays selected and the package runs `(flycheck-add-next-checker OTHER 'lsp-ltex-plus)`, so flycheck runs both. The checkers chained after the other one are chained after `lsp-ltex-plus` too, so they still run, and are removed from there when they are removed after the other one. Flycheck runs one checker per buffer, so a checker you also want in the same buffer — `tex-chktex` in a LaTeX file, `proselint` in Markdown — is chained after this one:
 
 ```elisp
 (with-eval-after-load 'flycheck

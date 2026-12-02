@@ -1,5 +1,10 @@
 # Change Log
 
+## [Unreleased]
+
+### Fixed
+- **Under flycheck, the server's diagnostics were not shown in a buffer where lsp-mode was also on.** lsp-mode sets the buffer's `flycheck-checker` to `lsp`, and flycheck runs one checker per buffer, plus the checkers chained after it. When lsp-mode did so after this package, only lsp-mode's server was shown; when it did so before, this package replaced `lsp` and lsp-mode's server was not shown. Now, when another checker is selected in a buffer where the mode is on, it stays selected and the package runs `(flycheck-add-next-checker OTHER 'lsp-ltex-plus)`, so flycheck runs both. The checkers chained after the other one are chained after `lsp-ltex-plus` too, so they still run, and are removed from there when they are removed after the other one. The `lsp-ltex-plus` checker runs only in buffers where the mode is on, wherever it is chained.
+
 ## [1.3.0] - 2026-11-04
 
 ### Added

@@ -171,7 +171,7 @@ on, since the buffer may well have been using it before."
     (with-current-buffer (ltex-plus-test-visit (project-file "note.rst"))
       (rst-mode)
       (let ((inhibit-message t))
-        (setq flycheck-checker 'proselint)
+        (should-not flycheck-checker)
         (should-not flycheck-mode)
         (lsp-ltex-plus--flycheck-attach)
         (should flycheck-mode)
@@ -180,7 +180,190 @@ on, since the buffer may well have been using it before."
         (lsp-ltex-plus--flycheck-detach)
         (should flycheck-mode)
         (should-not lsp-ltex-plus--flycheck-attached)
-        (should (eq 'proselint flycheck-checker))))))
+        (should-not flycheck-checker)))))
+
+(defun ltex-plus-flycheck-test--run-after-other (select-before)
+  "Check that a checker selected in the buffer runs, then this one.
+The other checker stands in for lsp-mode's `lsp'.  It is selected
+before attaching when SELECT-BEFORE is non-nil, after it otherwise.
+It stays selected, this checker is chained after it, and detaching
+leaves it selected.  In a buffer the mode is not on in, the chain
+must not run this checker.  A third checker chained after the other
+before attaching runs in both buffers, and so does one put ahead of
+this checker after attaching.  Removed after the other checker, it is
+removed after this one; chained by the user after this one, it stays."
+  (flycheck-define-generic-checker 'ltex-plus-flycheck-test-other
+    "A checker standing in for lsp-mode's `lsp'."
+    :start (lambda (_checker callback)
+             (funcall callback 'finished
+                      (list (flycheck-error-new-at
+                             1 1 'error "other"
+                             :checker 'ltex-plus-flycheck-test-other))))
+    :modes '(rst-mode))
+  (flycheck-define-generic-checker 'ltex-plus-flycheck-test-third
+    "A checker the user chained after the other one, like `tex-chktex'."
+    :start (lambda (_checker callback)
+             (funcall callback 'finished
+                      (list (flycheck-error-new-at
+                             1 2 'warning "third"
+                             :checker 'ltex-plus-flycheck-test-third))))
+    :modes '(rst-mode))
+  (flycheck-add-next-checker 'ltex-plus-flycheck-test-other
+                             'ltex-plus-flycheck-test-third)
+  (let ((flycheck-checkers (append flycheck-checkers
+                                   '(ltex-plus-flycheck-test-other
+                                     ltex-plus-flycheck-test-third)))
+        (lsp-ltex-plus--flycheck-copied nil))
+    (unwind-protect
+        (ltex-plus-test-with-project '(("note.rst" . "Text.\n")
+                                       ("other.rst" . "Text.\n"))
+          (with-current-buffer (ltex-plus-test-visit (project-file "note.rst"))
+            (rst-mode)
+            (let ((inhibit-message t))
+              (setq-local flycheck-check-syntax-automatically nil)
+              (when select-before
+                (setq flycheck-checker 'ltex-plus-flycheck-test-other))
+              (lsp-ltex-plus--flycheck-attach)
+              (setq lsp-ltex-plus--diagnostics
+                    (append (ltex-plus-fake-diagnostics "Text teh.\n") nil))
+              (unless select-before
+                (setq flycheck-checker 'ltex-plus-flycheck-test-other))
+              (flycheck-buffer)
+              (should (eq 'ltex-plus-flycheck-test-other flycheck-checker))
+              (should (equal '(lsp-ltex-plus
+                               ltex-plus-flycheck-test-other
+                               ltex-plus-flycheck-test-third)
+                             (sort (mapcar #'flycheck-error-checker
+                                           flycheck-current-errors)
+                                   #'string<)))
+              ;; `flycheck-add-next-checker' puts a checker at the front:
+              ;; the next check must move this one back ahead of it.
+              (flycheck-add-next-checker 'ltex-plus-flycheck-test-other
+                                         'ltex-plus-flycheck-test-third)
+              (flycheck-buffer)
+              (should (equal '(lsp-ltex-plus ltex-plus-flycheck-test-third)
+                             (flycheck-checker-get 'ltex-plus-flycheck-test-other
+                                                   'next-checkers)))
+              (should (equal '(lsp-ltex-plus
+                               ltex-plus-flycheck-test-other
+                               ltex-plus-flycheck-test-third)
+                             (sort (mapcar #'flycheck-error-checker
+                                           flycheck-current-errors)
+                                   #'string<)))
+              ;; Removed after the other checker: removed after this one.
+              (flycheck-remove-next-checker 'ltex-plus-flycheck-test-other
+                                            'ltex-plus-flycheck-test-third)
+              (flycheck-buffer)
+              (should-not (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))
+              (should (equal '(lsp-ltex-plus ltex-plus-flycheck-test-other)
+                             (sort (mapcar #'flycheck-error-checker
+                                           flycheck-current-errors)
+                                   #'string<)))
+              ;; A checker the user chains after this one stays.
+              (flycheck-add-next-checker 'lsp-ltex-plus 'ltex-plus-flycheck-test-third)
+              (lsp-ltex-plus--flycheck-reselect)
+              (should (equal '(ltex-plus-flycheck-test-third)
+                             (flycheck-checker-get 'lsp-ltex-plus 'next-checkers)))
+              (flycheck-remove-next-checker 'lsp-ltex-plus 'ltex-plus-flycheck-test-third)
+              (flycheck-add-next-checker 'ltex-plus-flycheck-test-other
+                                         'ltex-plus-flycheck-test-third t)
+              (lsp-ltex-plus--flycheck-detach)
+              (should (eq 'ltex-plus-flycheck-test-other flycheck-checker))
+              (should-not (memq #'lsp-ltex-plus--flycheck-reselect
+                                flycheck-before-syntax-check-hook))))
+          (with-current-buffer (ltex-plus-test-visit (project-file "other.rst"))
+            (rst-mode)
+            (setq-local flycheck-check-syntax-automatically nil)
+            (setq flycheck-checker 'ltex-plus-flycheck-test-other)
+            (let ((inhibit-message t))
+              (flycheck-mode 1)
+              (flycheck-buffer))
+            (should (equal '(ltex-plus-flycheck-test-other
+                             ltex-plus-flycheck-test-third)
+                           (sort (mapcar #'flycheck-error-checker
+                                         flycheck-current-errors)
+                                 #'string<)))))
+      (flycheck-remove-next-checker 'ltex-plus-flycheck-test-other 'lsp-ltex-plus)
+      (flycheck-remove-next-checker 'ltex-plus-flycheck-test-other
+                                    'ltex-plus-flycheck-test-third)
+      (flycheck-remove-next-checker 'lsp-ltex-plus 'ltex-plus-flycheck-test-third))))
+
+(ert-deftest ltex-plus-flycheck-test-a-checker-selected-before-runs-first ()
+  "A checker selected before attaching stays selected; this one runs after it.
+lsp-mode sets `flycheck-checker' to `lsp' when it turns on in the
+buffer; when that happens first, attaching must not hide its errors."
+  (ltex-plus-flycheck-test--need-flycheck)
+  (ltex-plus-flycheck-test--run-after-other t))
+
+(ert-deftest ltex-plus-flycheck-test-a-checker-selected-later-runs-first ()
+  "A checker selected after attaching stays selected; this one runs after it.
+When lsp-mode turns on in the buffer after this package attached,
+flycheck would otherwise run only `lsp'."
+  (ltex-plus-flycheck-test--need-flycheck)
+  (ltex-plus-flycheck-test--run-after-other nil))
+
+(ert-deftest ltex-plus-flycheck-test-the-copied-checkers-follow-the-source ()
+  "The checkers after this one follow the selected checker's list.
+Entries are copied as they are, with their levels and in their order;
+one removed from the source is removed here; one the user chained
+after this checker stays as the user wrote it.  Another buffer's
+selected checker replaces the copy with its own list.  The checker's
+start function makes the copy, for the buffer it runs in."
+  (ltex-plus-flycheck-test--need-flycheck)
+  (unless (flycheck-valid-checker-p 'lsp-ltex-plus)
+    (lsp-ltex-plus--flycheck-define))
+  (flycheck-define-generic-checker 'ltex-plus-flycheck-test-source
+    "A checker standing in for lsp-mode's `lsp'."
+    :start (lambda (_checker callback) (funcall callback 'finished nil))
+    :modes '(rst-mode))
+  (flycheck-define-generic-checker 'ltex-plus-flycheck-test-second
+    "A checker selected in another buffer."
+    :start (lambda (_checker callback) (funcall callback 'finished nil))
+    :modes '(rst-mode))
+  (let ((lsp-ltex-plus--flycheck-copied nil)
+        (saved (flycheck-checker-get 'lsp-ltex-plus 'next-checkers)))
+    (cl-flet ((set-next (checker entries)
+                (dolist (entry (flycheck-checker-get checker 'next-checkers))
+                  (flycheck-remove-next-checker checker entry))
+                (dolist (entry entries)
+                  (flycheck-add-next-checker checker entry t)))
+              (ours () (flycheck-checker-get 'lsp-ltex-plus 'next-checkers)))
+      (unwind-protect
+          (progn
+            (set-next 'lsp-ltex-plus '(tex-lacheck))
+            (set-next 'ltex-plus-flycheck-test-source
+                      '(lsp-ltex-plus tex-chktex proselint))
+            (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
+            (should (equal '(tex-lacheck tex-chktex proselint) (ours)))
+            ;; A new order and a new level.
+            (set-next 'ltex-plus-flycheck-test-source
+                      '(lsp-ltex-plus proselint (warning . tex-chktex)))
+            (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
+            (should (equal '(tex-lacheck proselint (warning . tex-chktex)) (ours)))
+            ;; A removal, and the user's own entry left as it is.
+            (set-next 'ltex-plus-flycheck-test-source
+                      '(lsp-ltex-plus (error . tex-lacheck) (warning . tex-chktex)))
+            (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
+            (should (equal '(tex-lacheck (warning . tex-chktex)) (ours)))
+            ;; Another buffer's selected checker: its list replaces the copy.
+            (set-next 'ltex-plus-flycheck-test-second '(proselint))
+            (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-second)
+            (should (equal '(tex-lacheck proselint) (ours)))
+            (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
+            (should (equal '(tex-lacheck (warning . tex-chktex)) (ours)))
+            ;; The checker's start function copies the list of the
+            ;; buffer's selected checker, and nothing when it is selected
+            ;; itself: flycheck reads the list inside that call.
+            (with-temp-buffer
+              (setq flycheck-checker 'ltex-plus-flycheck-test-second)
+              (lsp-ltex-plus--flycheck-start 'lsp-ltex-plus #'ignore)
+              (should (equal '(tex-lacheck proselint) (ours)))
+              (setq flycheck-checker 'lsp-ltex-plus)
+              (lsp-ltex-plus--flycheck-start 'lsp-ltex-plus #'ignore)
+              (should (equal '(tex-lacheck) (ours)))))
+        (set-next 'lsp-ltex-plus saved)
+        (set-next 'ltex-plus-flycheck-test-source nil)
+        (set-next 'ltex-plus-flycheck-test-second nil)))))
 
 ;;;; -- Against the fake, through flycheck itself ---------------------------------
 

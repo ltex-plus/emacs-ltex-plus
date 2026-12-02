@@ -27,10 +27,14 @@
 ;; the invariant of this file.
 ;;
 ;; Flycheck runs one checker per buffer, chosen from `flycheck-checkers'
-;; or set as `flycheck-checker'.  Attaching sets the buffer's
-;; `flycheck-checker' to this one, as lsp-mode does, and puts the old
-;; value back on detaching; a second checker for the same buffer is
-;; chained with `flycheck-add-next-checker'.
+;; or set as `flycheck-checker', and then the checkers chained after it
+;; with `flycheck-add-next-checker'.  Attaching sets the buffer's
+;; `flycheck-checker' to this one and puts the old value back on
+;; detaching.  If another checker is already selected, as lsp-mode
+;; selects `lsp' when it turns on in the buffer, that one stays selected
+;; and this one is chained after it.  The same is done before every
+;; check, for a checker selected after attaching.  A chain is global;
+;; the checker's predicate keeps it out of buffers the mode is not on in.
 
 ;;; Code:
 
@@ -42,11 +46,16 @@
 ;; these are the names the byte-compiler needs to know.
 (defvar flycheck-mode)
 (defvar flycheck-checker)
+(defvar flycheck-checkers)
 (defvar flycheck-after-syntax-check-hook)
+(defvar flycheck-before-syntax-check-hook)
 (declare-function flycheck-mode "ext:flycheck")
 (declare-function flycheck-buffer "ext:flycheck")
 (declare-function flycheck-running-p "ext:flycheck")
 (declare-function flycheck-add-mode "ext:flycheck")
+(declare-function flycheck-add-next-checker "ext:flycheck")
+(declare-function flycheck-remove-next-checker "ext:flycheck")
+(declare-function flycheck-checker-get "ext:flycheck")
 (declare-function flycheck-valid-checker-p "ext:flycheck")
 (declare-function flycheck-checker-supports-major-mode-p "ext:flycheck")
 (declare-function flycheck-define-generic-checker "ext:flycheck")
@@ -57,6 +66,12 @@
   "Non-nil while this buffer shows the server's diagnostics through flycheck.
 The checker's predicate, so that it is never chosen for a buffer this
 package is not checking, whatever `flycheck-checkers' says.")
+
+(defvar lsp-ltex-plus--flycheck-copied nil
+  "The checkers this package last copied after `lsp-ltex-plus'.
+Replaced before every check by the list of that buffer's selected
+checker.  A checker in `lsp-ltex-plus''s list that is not here was
+chained there by the user, and is never touched.")
 
 (defvar-local lsp-ltex-plus--flycheck-previous-checker nil
   "The buffer's `flycheck-checker' before this package set it.
@@ -125,7 +140,17 @@ error's own id field, where flycheck shows it after the message."
   "Answer CALLBACK at once with the current buffer's stored diagnostics.
 The `:start' function of the checker.  There is nothing to wait for:
 the server pushes, the connection layer stores, and a check is the
-moment flycheck reads what is stored."
+moment flycheck reads what is stored.
+
+First it rebuilds this checker's list of next checkers from the
+buffer's selected checker (see `lsp-ltex-plus--flycheck-copy-next').
+Flycheck reads that list inside the call to CALLBACK, so no check in
+another buffer can change it in between."
+  (lsp-ltex-plus--flycheck-copy-next
+   (and flycheck-checker
+        (not (eq flycheck-checker 'lsp-ltex-plus))
+        (flycheck-valid-checker-p flycheck-checker)
+        flycheck-checker))
   (funcall callback 'finished
            (mapcar (pcase-lambda (`(,diagnostic . ,place))
                      (lsp-ltex-plus--flycheck-error diagnostic nil place))
@@ -209,6 +234,91 @@ that is not attached to flycheck, or where flycheck is off."
 
 ;;;; -- Attaching and detaching ------------------------------------------------
 
+(defun lsp-ltex-plus--flycheck-next-symbol (entry)
+  "Return the checker named by ENTRY of a list of next checkers.
+ENTRY is a checker or (LEVEL . CHECKER)."
+  (if (consp entry) (cdr entry) entry))
+
+(defun lsp-ltex-plus--flycheck-copy-next (other)
+  "Make this checker's list of next checkers a copy of OTHER's.
+Called by the checker's start function with the buffer's selected
+checker as OTHER, or nil when this checker is the one selected.  The
+list becomes the entries the user chained after this checker,
+followed by OTHER's entries, if any, as they are there, with their
+levels and in their order, without this checker and without the
+checkers the user chained.  What an earlier check copied from another
+checker's list is replaced.  The names copied are kept in
+`lsp-ltex-plus--flycheck-copied'."
+  (let* ((name-of #'lsp-ltex-plus--flycheck-next-symbol)
+         (mine (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))
+         (users (seq-remove (lambda (entry)
+                              (memq (funcall name-of entry)
+                                    lsp-ltex-plus--flycheck-copied))
+                            mine))
+         (user-names (mapcar name-of users))
+         (copies (seq-remove (lambda (entry)
+                               (let ((name (funcall name-of entry)))
+                                 (or (eq name 'lsp-ltex-plus)
+                                     (memq name user-names))))
+                             (and other (flycheck-checker-get other 'next-checkers))))
+         (wanted (append users copies)))
+    (setq lsp-ltex-plus--flycheck-copied (mapcar name-of copies))
+    (unless (equal wanted mine)
+      (lsp-ltex-plus--log "flycheck checkers after lsp-ltex-plus, copied from %s: %S"
+                          other wanted)
+      (dolist (entry mine)
+        (flycheck-remove-next-checker 'lsp-ltex-plus entry))
+      (dolist (entry wanted)
+        (flycheck-add-next-checker 'lsp-ltex-plus entry t)))))
+
+(defun lsp-ltex-plus--flycheck-chain-after (other)
+  "Chain this checker after OTHER, and OTHER's next checkers after this one.
+Flycheck runs only the first checker in a list of next checkers that
+can run here.  This checker goes first in OTHER's list, and is moved
+back to the front if something put another checker ahead of it, so it
+runs after OTHER.  The checkers in OTHER's list are copied to this
+checker's list when it runs (`lsp-ltex-plus--flycheck-copy-next'), so
+they run after this one.  OTHER keeps them too: where the mode is off, the
+predicate stops this checker, and flycheck goes on to them from OTHER's
+list.  Flycheck runs a next checker only if it is listed in
+`flycheck-checkers', so this checker is added there too.  Lists of next
+checkers and `flycheck-checkers' are global, not kept per buffer."
+  (unless (memq 'lsp-ltex-plus flycheck-checkers)
+    (setq flycheck-checkers (append flycheck-checkers '(lsp-ltex-plus))))
+  (let ((nexts (flycheck-checker-get other 'next-checkers)))
+    (unless (eq 'lsp-ltex-plus (lsp-ltex-plus--flycheck-next-symbol (car nexts)))
+      (lsp-ltex-plus--log "chaining the flycheck checker lsp-ltex-plus first after %s" other)
+      ;; Moves an entry already in the list, with its level, to the front.
+      (flycheck-add-next-checker
+       other
+       (or (seq-find (lambda (entry)
+                       (eq 'lsp-ltex-plus (lsp-ltex-plus--flycheck-next-symbol entry)))
+                     nexts)
+           'lsp-ltex-plus)))))
+
+(defun lsp-ltex-plus--flycheck-select ()
+  "Make flycheck run this checker in the current buffer.
+If another checker is selected, as lsp-mode selects `lsp' when it turns
+on in the buffer, it stays selected and this checker is chained after
+it.  Otherwise this checker is selected, and what was selected before
+is kept to be put back on detaching."
+  (let ((other flycheck-checker))
+    (cond
+     ((eq other 'lsp-ltex-plus))
+     ((and other (flycheck-valid-checker-p other))
+      (lsp-ltex-plus--flycheck-chain-after other))
+     (t
+      (setq lsp-ltex-plus--flycheck-previous-checker other)
+      (setq flycheck-checker 'lsp-ltex-plus)))))
+
+(defun lsp-ltex-plus--flycheck-reselect ()
+  "Make flycheck run this checker again if the selection changed.
+On `flycheck-before-syntax-check-hook' in an attached buffer; flycheck
+runs that hook before it reads `flycheck-checker'.  A checker selected
+since attaching gets this one chained after it."
+  (when lsp-ltex-plus--flycheck-attached
+    (lsp-ltex-plus--flycheck-select)))
+
 (defun lsp-ltex-plus--flycheck-available-p ()
   "Return non-nil if flycheck is installed, loading it if need be."
   (require 'flycheck nil t))
@@ -216,9 +326,11 @@ that is not attached to flycheck, or where flycheck is off."
 (defun lsp-ltex-plus--flycheck-attach ()
   "Make the current buffer show the server's diagnostics through flycheck.
 Defines the checker if this is the first buffer, selects it for the
-buffer, remembering what was selected before, teaches it the major mode
-if it has not met it, and turns `flycheck-mode' on if it is not
-already.  Flycheck must be installed; see
+buffer or chains it after the checker already selected (see
+`lsp-ltex-plus--flycheck-select'), does the same before every check,
+teaches it the major mode if it has not met it, and turns
+`flycheck-mode' on if it is not already.
+Flycheck must be installed; see
 `lsp-ltex-plus--flycheck-available-p'."
   (require 'flycheck)
   (unless (flycheck-valid-checker-p 'lsp-ltex-plus)
@@ -226,9 +338,8 @@ already.  Flycheck must be installed; see
   (unless (flycheck-checker-supports-major-mode-p 'lsp-ltex-plus)
     (flycheck-add-mode 'lsp-ltex-plus major-mode))
   (setq lsp-ltex-plus--flycheck-attached t)
-  (unless (eq flycheck-checker 'lsp-ltex-plus)
-    (setq lsp-ltex-plus--flycheck-previous-checker flycheck-checker)
-    (setq flycheck-checker 'lsp-ltex-plus))
+  (lsp-ltex-plus--flycheck-select)
+  (add-hook 'flycheck-before-syntax-check-hook #'lsp-ltex-plus--flycheck-reselect nil t)
   (if flycheck-mode
       ;; Whatever the previous checker showed goes; this one has nothing
       ;; to show yet, and will ask again when the server publishes.
@@ -237,11 +348,12 @@ already.  Flycheck must be installed; see
 
 (defun lsp-ltex-plus--flycheck-detach ()
   "Stop showing the server's diagnostics in the current buffer.
-Puts the previous checker back and has flycheck check with it, which
-takes this checker's errors away and shows the other's.  `flycheck-mode'
-is left as it is, for the same reason flymake is."
+Puts back the checker selected before, if attaching replaced it, and
+has flycheck check again, which takes this checker's errors away.
+`flycheck-mode' is left as it is, for the same reason flymake is."
   (when lsp-ltex-plus--flycheck-attached
     (setq lsp-ltex-plus--flycheck-attached nil)
+    (remove-hook 'flycheck-before-syntax-check-hook #'lsp-ltex-plus--flycheck-reselect t)
     (when (eq flycheck-checker 'lsp-ltex-plus)
       (setq flycheck-checker lsp-ltex-plus--flycheck-previous-checker))
     (setq lsp-ltex-plus--flycheck-previous-checker nil)
