@@ -304,7 +304,8 @@ flycheck would otherwise run only `lsp'."
 
 (ert-deftest ltex-plus-flycheck-test-the-copied-checkers-follow-the-source ()
   "The checkers after this one follow the selected checker's list.
-Entries are copied as they are, with their levels and in their order;
+Entries are copied in their order; a level is tested against the errors
+found before this checker, and the entry copied without it or left out;
 one removed from the source is removed here; one the user chained
 after this checker stays as the user wrote it.  Another buffer's
 selected checker replaces the copy with its own list.  The checker's
@@ -339,18 +340,26 @@ start function makes the copy, for the buffer it runs in."
             (set-next 'ltex-plus-flycheck-test-source
                       '(lsp-ltex-plus proselint (warning . tex-chktex)))
             (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
-            (should (equal '(tex-lacheck proselint (warning . tex-chktex)) (ours)))
+            (should (equal '(tex-lacheck proselint tex-chktex) (ours)))
             ;; A removal, and the user's own entry left as it is.
             (set-next 'ltex-plus-flycheck-test-source
                       '(lsp-ltex-plus (error . tex-lacheck) (warning . tex-chktex)))
             (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
-            (should (equal '(tex-lacheck (warning . tex-chktex)) (ours)))
+            (should (equal '(tex-lacheck tex-chktex) (ours)))
+            ;; An error found before this checker fails the level; this
+            ;; checker's own errors are not reported yet.
+            (with-temp-buffer
+              (setq flycheck-current-errors
+                    (list (flycheck-error-new-at 1 1 'error "texlab"
+                                                 :checker 'ltex-plus-flycheck-test-source)))
+              (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
+              (should (equal '(tex-lacheck) (ours))))
             ;; Another buffer's selected checker: its list replaces the copy.
             (set-next 'ltex-plus-flycheck-test-second '(proselint))
             (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-second)
             (should (equal '(tex-lacheck proselint) (ours)))
             (lsp-ltex-plus--flycheck-copy-next 'ltex-plus-flycheck-test-source)
-            (should (equal '(tex-lacheck (warning . tex-chktex)) (ours)))
+            (should (equal '(tex-lacheck tex-chktex) (ours)))
             ;; The checker's start function copies the list of the
             ;; buffer's selected checker, and nothing when it is selected
             ;; itself: flycheck reads the list inside that call.

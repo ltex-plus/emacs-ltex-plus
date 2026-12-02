@@ -56,6 +56,7 @@
 (declare-function flycheck-add-next-checker "ext:flycheck")
 (declare-function flycheck-remove-next-checker "ext:flycheck")
 (declare-function flycheck-checker-get "ext:flycheck")
+(declare-function flycheck-has-max-current-errors-p "ext:flycheck")
 (declare-function flycheck-valid-checker-p "ext:flycheck")
 (declare-function flycheck-checker-supports-major-mode-p "ext:flycheck")
 (declare-function flycheck-define-generic-checker "ext:flycheck")
@@ -244,11 +245,14 @@ ENTRY is a checker or (LEVEL . CHECKER)."
 Called by the checker's start function with the buffer's selected
 checker as OTHER, or nil when this checker is the one selected.  The
 list becomes the entries the user chained after this checker,
-followed by OTHER's entries, if any, as they are there, with their
-levels and in their order, without this checker and without the
-checkers the user chained.  What an earlier check copied from another
-checker's list is replaced.  The names copied are kept in
-`lsp-ltex-plus--flycheck-copied'."
+followed by OTHER's entries, if any, in their order, without this
+checker and without the checkers the user chained.  An entry's level is
+tested here, against the errors found so far, which are those of the
+checkers before this one: an entry that passes is copied without its
+level, one that fails is left out.  Tested after this checker, the
+level would count this checker's errors too.  What an earlier check
+copied from another checker's list is replaced.  The names copied are
+kept in `lsp-ltex-plus--flycheck-copied'."
   (let* ((name-of #'lsp-ltex-plus--flycheck-next-symbol)
          (mine (flycheck-checker-get 'lsp-ltex-plus 'next-checkers))
          (users (seq-remove (lambda (entry)
@@ -261,6 +265,15 @@ checker's list is replaced.  The names copied are kept in
                                  (or (eq name 'lsp-ltex-plus)
                                      (memq name user-names))))
                              (and other (flycheck-checker-get other 'next-checkers))))
+         ;; A level is tested now, while the errors are OTHER's alone:
+         ;; once this checker reports, its own would count too.
+         (copies (delq nil (mapcar (lambda (entry)
+                                     (cond
+                                      ((not (consp entry)) entry)
+                                      ((or (eq (car entry) t)
+                                           (flycheck-has-max-current-errors-p (car entry)))
+                                       (cdr entry))))
+                                   copies)))
          (wanted (append users copies)))
     (setq lsp-ltex-plus--flycheck-copied (mapcar name-of copies))
     (unless (equal wanted mine)
