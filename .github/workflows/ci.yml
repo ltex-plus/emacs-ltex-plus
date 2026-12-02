@@ -51,7 +51,7 @@ jobs:
     # it is here as early warning, not as a gate.
     continue-on-error: ${{ matrix.emacs_version == 'snapshot' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: purcell/setup-emacs@master
         with:
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     name: Emacs 29.1 with flycheck 32
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: purcell/setup-emacs@master
         with:
@@ -110,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     name: Live against the latest ltex-ls-plus
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: purcell/setup-emacs@master
         with:
@@ -129,7 +129,7 @@ jobs:
 
       - name: Restore the cached server
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ltex-ls-plus
           key: ltex-ls-plus-${{ steps.release.outputs.tag }}-linux-x64-layout2
