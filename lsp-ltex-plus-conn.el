@@ -1089,7 +1089,15 @@ which the client's declared capabilities tell the server not to send."
     ('window/logMessage
      (lsp-ltex-plus--log "server: %s" (plist-get params :message)))
     ('window/showMessage
-     (message "[ltex-ls-plus] %s" (plist-get params :message)))
+     ;; An error goes to `*Warnings*': the echo area loses it at the next
+     ;; message, and flymake and eldoc write there all the time.  The server
+     ;; sends one on every check it could not do, such as one LanguageTool
+     ;; Premium refused for an invalid API key.
+     (if (eql (plist-get params :type) 1)
+         (display-warning 'lsp-ltex-plus
+                          (format "ltex-ls-plus: %s" (plist-get params :message))
+                          :error)
+       (message "[ltex-ls-plus] %s" (plist-get params :message))))
     ((or '$/progress 'telemetry/event)
      nil)
     (_

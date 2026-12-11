@@ -349,6 +349,23 @@ client is broken rather than merely limited."
         (ltex-plus-fake-wait-for (lambda () shown)))
       (should (equal shown '("[ltex-ls-plus] Hello from the server"))))))
 
+(ert-deftest ltex-plus-conn-test-an-error-message-goes-to-warnings ()
+  "A `window/showMessage' of type Error is a warning, every time it comes."
+  (ltex-plus-fake-with-connection
+    (ltex-plus-fake-ready-connection)
+    (let ((warnings nil))
+      (cl-letf (((symbol-function 'display-warning)
+                 (lambda (type message &optional level &rest _)
+                   (push (list type message level) warnings))))
+        (dotimes (_ 2)
+          (jsonrpc-notify ltex-plus-fake-peer 'window/showMessage
+                          '(:type 1 :message "The check was rejected")))
+        (ltex-plus-fake-wait-for (lambda () (= 2 (length warnings)))))
+      (should (equal warnings
+                     (make-list 2 '(lsp-ltex-plus
+                                    "ltex-ls-plus: The check was rejected"
+                                    :error)))))))
+
 ;;;; -- Documents ---------------------------------------------------------------
 
 (defmacro ltex-plus-conn-test--with-open-file (var contents &rest body)

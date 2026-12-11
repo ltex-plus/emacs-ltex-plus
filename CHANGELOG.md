@@ -1,5 +1,10 @@
 # Change Log
 
+## [Unreleased]
+
+### Changed
+- **An error message from the server is shown in `*Warnings*`.** A `window/showMessage` of type Error was shown in the echo area, where the next message replaced it at once. It is now shown with `display-warning`, every time the server sends it. ltex-ls-plus 19.0.1-alpha.18 (`049418bc`) sends one on every check that the LanguageTool HTTP server refused, such as a check LanguageTool Premium refused with HTTP 403 for an invalid API key. Other messages from the server are still shown in the echo area.
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed
