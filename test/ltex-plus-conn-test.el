@@ -349,6 +349,30 @@ client is broken rather than merely limited."
         (ltex-plus-fake-wait-for (lambda () shown)))
       (should (equal shown '("[ltex-ls-plus] Hello from the server"))))))
 
+(ert-deftest ltex-plus-conn-test-the-stderr-name-belongs-to-the-running-server ()
+  "The earlier stderr buffer is renamed, and only the last one is kept.
+Without that, `jsonrpc' would give the new server's buffer a random
+number and leave the plain name on the first server's log."
+  (let ((plain " *ltex-plus-test stderr*")
+        (previous " *ltex-plus-test stderr* (previous)"))
+    (unwind-protect
+        (progn
+          (with-current-buffer (get-buffer-create plain) (insert "first"))
+          (lsp-ltex-plus--set-aside-stderr-buffer "ltex-plus-test")
+          (should-not (get-buffer plain))
+          (should (equal "first" (with-current-buffer previous (buffer-string))))
+          (with-current-buffer (get-buffer-create plain) (insert "second"))
+          (lsp-ltex-plus--set-aside-stderr-buffer "ltex-plus-test")
+          (should-not (get-buffer plain))
+          (should (equal "second" (with-current-buffer previous (buffer-string))))
+          (should (= 1 (seq-count (lambda (b) (string-prefix-p previous (buffer-name b)))
+                                  (buffer-list))))
+          ;; With nothing to set aside, nothing happens.
+          (lsp-ltex-plus--set-aside-stderr-buffer "ltex-plus-test")
+          (should (equal "second" (with-current-buffer previous (buffer-string)))))
+      (dolist (name (list plain previous))
+        (when (get-buffer name) (kill-buffer name))))))
+
 (ert-deftest ltex-plus-conn-test-an-error-message-goes-to-warnings ()
   "A `window/showMessage' of type Error is a warning, every time it comes."
   (ltex-plus-fake-with-connection

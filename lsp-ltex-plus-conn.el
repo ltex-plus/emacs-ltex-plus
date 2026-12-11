@@ -277,12 +277,29 @@ after the first edit."
                               (:workspaceSpecificConfiguration t))
       :trace ,lsp-ltex-plus-trace-server)))
 
+(defun lsp-ltex-plus--set-aside-stderr-buffer (name)
+  "Rename the standard error buffer of an earlier connection called NAME.
+`jsonrpc' names the buffer \" *NAME stderr*\", and when a buffer of that
+name exists, the new one gets a random number appended instead.  The
+old buffer is renamed \" *NAME stderr* (previous)\", replacing one
+left there by the restart before, so that the name without a number
+always belongs to the running server and the old text, which may say
+why the server stopped, can still be read."
+  (let ((old (get-buffer (format " *%s stderr*" name))))
+    (when old
+      (let ((previous (format " *%s stderr* (previous)" name)))
+        (when (get-buffer previous)
+          (kill-buffer previous))
+        (with-current-buffer old
+          (rename-buffer previous))))))
+
 (defun lsp-ltex-plus--start-connection (root)
   "Start `ltex-ls-plus' rooted at ROOT and return the new connection.
 The process is started at once; the `initialize' handshake completes
 later, on its own, and turns the connection READY.  Sets
 `lsp-ltex-plus--connection'."
   (let* ((name "ltex-ls-plus")
+         (_ (lsp-ltex-plus--set-aside-stderr-buffer name))
          (command (lsp-ltex-plus--server-command))
          (conn (apply #'make-instance
                       'lsp-ltex-plus-connection
