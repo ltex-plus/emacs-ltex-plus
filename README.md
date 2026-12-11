@@ -656,7 +656,7 @@ Version 1.0.0 replaced `lsp-mode` with the `jsonrpc` library bundled with Emacs 
   - `lsp-ltex-plus-show-latency` measured round trips through advice on `lsp-mode` internals. The `*ltex-ls-plus events*` buffer timestamps every message instead, and `make bench` measures the round trip directly (see [Performance](#performance)).
   - `lsp-ltex-plus-server-input-log` and `lsp-ltex-plus-server-output-log` named two `tee` log files under `/tmp`, one per direction. `lsp-ltex-plus-server-log-file` replaces both with one file, written by the server itself and holding both directions plus the server's own log (see [Logging](#logging)).
 - **Server commands.** `M-x lsp-workspace-restart` becomes `M-x lsp-ltex-plus-restart-server`, and `M-x lsp-ltex-plus-shutdown-server` stops the server outright. `lsp-ltex-plus-reload-settings` works as before and tells the running server the configuration changed.
-- **Debugging.** `lsp-ltex-plus-debug` puts the client's own steps in `*lsp-ltex-plus log*`; the server's Java log is in `*ltex-ls-plus stderr*`; the messages exchanged with the server are recorded only if you ask for them, with `lsp-ltex-plus-events-buffer-size`. See [Logging](#logging). `lsp-log-io` and the `*lsp-log*` buffer play no part.
+- **Debugging.** `lsp-ltex-plus-debug` puts the client's own steps in `*lsp-ltex-plus log*`; the server's Java log is in ` *ltex-ls-plus stderr*`; the messages exchanged with the server are recorded only if you ask for them, with `lsp-ltex-plus-events-buffer-size`. See [Logging](#logging). `lsp-log-io` and the `*lsp-log*` buffer play no part.
 - **Word lists need no migration.** The four plist files under `~/.emacs.d/lsp-ltex-plus/` are read as before, and your `:custom` lists and project `.dir-locals.el` entries mean what they meant.
 - **Three old command names are gone.** `lsp-ltex-plus-install-hooks` (renamed in 0.2.0) is `lsp-ltex-plus-enable-for-modes`; `lsp-ltex-plus-reload-external-settings` (0.3.1) and `lsp-ltex-plus-reload-and-notify-server` (0.5.0) are both `lsp-ltex-plus-reload-settings`. The aliases that kept them working are removed; a configuration still calling one gets an error naming the missing function.
 - **Word completion is not available in 1.0.0.** It is planned for a future release; see [Word Completion](#word-completion).
@@ -764,7 +764,7 @@ is still outstanding.
 
 ### Language Not Recognized
 
-**Symptom:** No diagnostics ever appear for a buffer that should be checked. The server's stderr buffer (`*ltex-ls-plus stderr*`) contains a line of the form:
+**Symptom:** No diagnostics ever appear for a buffer that should be checked. The server's stderr buffer (` *ltex-ls-plus stderr*`) contains a line of the form:
 
 ```
 'nb' is not a recognized language. Leaving LanguageTool uninitialized, checking disabled.
@@ -783,6 +783,29 @@ The server process stays up, but grammar checking is disabled for that language 
   :custom
   (lsp-ltex-plus-language "fr-FR"))
 ```
+
+### The LanguageTool HTTP Server Rejects a Check
+
+**Symptom:** A buffer gets no underlines although it contains mistakes, and ` *ltex-ls-plus stderr*` contains a line such as:
+
+```
+SEVERE: LanguageTool failed with HTTP status code 403
+```
+
+The server writes this line and then reports the text to Emacs as free of mistakes. ltex-ls-plus 19.0.0 and the nightly builds published so far do nothing more.
+
+A server change that sends the error to Emacs is written but not yet in a nightly build. With such a server, the error appears in `*Warnings*` after every pause in typing, with the explanation LanguageTool sent, for example:
+
+```
+⛔ Error (lsp-ltex-plus): ltex-ls-plus: The LanguageTool HTTP server 'api.languagetoolplus.com' rejected the check with HTTP status code 403: No user found for given username '…' and given api key
+```
+
+It keeps appearing until the cause is fixed or you turn `lsp-ltex-plus-mode` off.
+
+**Cause and fix,** by the status code:
+
+- **403** — LanguageTool Premium does not accept `lsp-ltex-plus-lt-username` and `lsp-ltex-plus-lt-api-key`. Correct them, or set all three `lsp-ltex-plus-lt-*` settings to `nil` to check with the bundled LanguageTool, then `M-x lsp-ltex-plus-restart-server`.
+- **500** — Premium stops a request it has worked on for 50 s, and explains: "Checking took longer than 50.0 seconds, which is this server's limit". Length alone does not cause it: Premium checked 55,161 characters of ordinary text in 5.1 s, and gave up on 4,849 characters of one sentence repeated. Check that the document's language is right (`M-x lsp-ltex-plus-change-language`, or a [magic comment](https://ltex-plus.github.io/ltex-plus/advanced-usage.html#magic-comments)). A smaller `lsp-ltex-plus-max-request-size` (default 20000 characters) makes each request smaller, so a slow passage costs the underlines of less text; the server never splits a paragraph, so one paragraph that alone takes 50 s still fails.
 
 ### Server Crashes or Memory Issues
 
@@ -821,7 +844,7 @@ If Emacs itself feels sluggish while the mode is active, increasing the garbage 
 
 **Symptom:** The first supported buffer you open in a session is noticeably slow to get its diagnostics — several seconds — and afterwards everything is instant.
 
-**Explanation:** `ltex-ls-plus` runs on the JVM and loads the LanguageTool model at startup, so a cold start takes non-trivial time. One server serves every buffer in the session and stays up until you stop it with `M-x lsp-ltex-plus-shutdown-server` or Emacs exits, so the cold start happens once. If it happens repeatedly, something is stopping the server — look at `*ltex-ls-plus stderr*` and the `*Messages*` buffer for the reason it went away.
+**Explanation:** `ltex-ls-plus` runs on the JVM and loads the LanguageTool model at startup, so a cold start takes non-trivial time. One server serves every buffer in the session and stays up until you stop it with `M-x lsp-ltex-plus-shutdown-server` or Emacs exits, so the cold start happens once. If it happens repeatedly, something is stopping the server — look at ` *ltex-ls-plus stderr*` and the `*Messages*` buffer for the reason it went away.
 
 ### No Grammar Checking in Scratch or Anonymous Buffers
 
@@ -843,8 +866,10 @@ Nothing is logged by default, and each record has one setting that turns it on. 
 | :--- | :--- | :--- |
 | What the client decided — which buffer it checked, which it skipped and why, where an added word was saved | `*lsp-ltex-plus log*` | `lsp-ltex-plus-debug` to `t`; takes effect at once |
 | Which messages are crossing the wire, and how long the server takes to answer | `*ltex-ls-plus events*` | `lsp-ltex-plus-events-buffer-size` to a positive number of characters, e.g. `200000`; `lsp-ltex-plus-events-buffer-format` says whether each line carries its JSON too. Restart the server |
-| What the server thinks it is doing | `*ltex-ls-plus stderr*` | `lsp-ltex-plus-ltex-ls-log-level`; restart the server |
+| What the server thinks it is doing | ` *ltex-ls-plus stderr*` | `lsp-ltex-plus-ltex-ls-log-level`; restart the server |
 | **Everything**, both directions, in one file | the file you name | `lsp-ltex-plus-server-log-file`; restart the server |
+
+The name of the stderr buffer begins with a space. `jsonrpc` gives it that name, and Emacs leaves such a buffer out of the `C-x b` list until you type the space. After a restart, the previous server's log is in ` *ltex-ls-plus stderr* (previous)`.
 
 The last one is a **maintainer's instrument**. It is the server's own `--log-file` option: `ltex-ls-plus` tees both sides of the conversation and its own log into the file, in order, with no help from Emacs. Turn it on when the suspicion is a bug in the conversation with the server itself — a request the server refuses, a check that never comes back, a setting that seems not to arrive — and attach the file to the report. It is not useful for anything you would do while writing, and it grows for as long as the server runs, so name a file, reproduce the problem, then set it back to `nil` and restart the server:
 

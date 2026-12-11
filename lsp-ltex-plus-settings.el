@@ -91,7 +91,7 @@ or a flood nobody asked for: `lsp-ltex-plus-events-buffer-size\\=' for the
 messages exchanged with the server, `lsp-ltex-plus-server-log-file\\=' for
 the whole exchange written to a file by the server itself, and
 `lsp-ltex-plus-ltex-ls-log-level\\=' for how much the server narrates into
-`*ltex-ls-plus stderr*\\='."
+` *ltex-ls-plus stderr*\\=' (the name begins with a space)."
   :type 'boolean
   :group 'lsp-ltex-plus)
 
