@@ -6,6 +6,7 @@
 - **An error message from the server is shown in `*Warnings*`.** A `window/showMessage` of type Error was shown in the echo area, where the next message replaced it at once. It is now shown with `display-warning`, every time the server sends it. No published ltex-ls-plus sends one yet; a server change, not yet in a nightly build, sends one on every check that the LanguageTool HTTP server refused, such as a check LanguageTool Premium refused with HTTP 403 for an invalid API key. Other messages from the server are still shown in the echo area.
 
 ### Fixed
+- **`lsp-ltex-plus-bibtex-fields` was ignored by the server when it turned a field off.** A cell such as `(maintitle . nil)` was sent as `"maintitle": null`, and the server ignores the whole setting, with no message, as soon as one value in it is not a boolean. `nil` is now sent as `false`.
 - **After a restart, ` *ltex-ls-plus stderr*` held the first server's log, not the running server's.** `jsonrpc` names each server's buffer ` *ltex-ls-plus stderr*`, and when that name is taken it appends a random number to the new buffer. The client now renames the earlier buffer to ` *ltex-ls-plus stderr* (previous)` before a server starts, replacing the one the restart before left there.
 
 ## [1.3.1] - 2026-12-02

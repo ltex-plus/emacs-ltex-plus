@@ -678,6 +678,17 @@ list-valued setting as an empty object, never as null."
       (should (hash-table-p (plist-get (plist-get object :bibtex) :fields)))
       (should (hash-table-p (plist-get (plist-get object :latex) :commands))))))
 
+(ert-deftest ltex-plus-settings-test-a-false-boolean-in-an-alist-is-sent-as-false ()
+  "A cell such as (maintitle . nil) goes out as false, never as null.
+The server ignores the whole object as soon as one value in it is not a
+boolean.  Serialized as `jsonrpc' serializes a message."
+  (ltex-plus-test-reset)
+  (let ((lsp-ltex-plus-bibtex-fields '((maintitle . nil) (title . t))))
+    (should (equal (json-serialize
+                    (plist-get (lsp-ltex-plus--settings-object) :bibtex)
+                    :false-object :json-false :null-object nil)
+                   "{\"fields\":{\"maintitle\":false,\"title\":true}}"))))
+
 (ert-deftest ltex-plus-settings-test-the-object-is-read-in-the-current-buffer ()
   "A buffer-local value is what goes out when the object is built there.
 This is what lets a `.dir-locals.el' decide a document's language: the

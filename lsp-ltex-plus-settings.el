@@ -756,6 +756,17 @@ For settings whose JSON type is a boolean.  Without this, a nil
 defcustom would serialize as JSON null rather than false."
   (if val t :json-false))
 
+(defun lsp-ltex-plus--bool-alist (alist)
+  "Return ALIST for a JSON object of booleans, or an empty object if nil.
+A cell whose value is nil, such as (mdx . nil), is sent with the value
+`:json-false'; left as it is, it would serialize as null, and the
+server ignores the whole object, with no message, as soon as one value
+in it is not a boolean."
+  (if alist
+      (mapcar (lambda (cell) (cons (car cell) (or (cdr cell) :json-false)))
+              alist)
+    lsp-ltex-plus--empty-ht))
+
 (defsubst lsp-ltex-plus--str (val)
   "Return VAL if non-nil, else the empty string \"\".
 For string-typed settings.  Storing nil for \"unset\" is the
@@ -1303,7 +1314,7 @@ the server would drop them unread."
   ;; which the server never skips and nothing is checked against.
   (list :enabled (vector (lsp-ltex-plus--language-id))
         :language (lsp-ltex-plus--canonical-language lsp-ltex-plus-language)
-        :bibtex (list :fields (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-bibtex-fields))
+        :bibtex (list :fields (lsp-ltex-plus--bool-alist lsp-ltex-plus-bibtex-fields))
         :latex (list :commands (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-commands)
                      :environments (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-environments))
         :markdown (list :nodes (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-markdown-nodes))
