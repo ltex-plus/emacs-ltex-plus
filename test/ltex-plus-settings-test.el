@@ -619,7 +619,7 @@ Its didOpen never goes out, and its mode line does not claim a check."
   '("additionalRules.enablePickyRules" "additionalRules.languageModel"
     "additionalRules.motherTongue" "bibtex.fields" "checkFrequency"
     "clearDiagnosticsWhenClosingFile" "completionEnabled" "diagnosticSeverity"
-    "enabled" "languageToolHttpServerOfflineFallback"
+    "dollarMath" "enabled" "languageToolHttpServerOfflineFallback"
     "languageToolHttpServerTimeoutSeconds" "languageToolHttpServerUri"
     "languageToolOrg.apiKey"
     "languageToolOrg.username" "language" "latex.commands"
@@ -688,6 +688,18 @@ boolean.  Serialized as `jsonrpc' serializes a message."
                     (plist-get (lsp-ltex-plus--settings-object) :bibtex)
                     :false-object :json-false :null-object nil)
                    "{\"fields\":{\"maintitle\":false,\"title\":true}}"))))
+
+(ert-deftest ltex-plus-settings-test-dollar-math-turned-off-is-sent-as-false ()
+  "\\='((mdx . nil)) goes out as {\"mdx\":false}, and unset as {}."
+  (ltex-plus-test-reset)
+  (let ((lsp-ltex-plus-dollar-math '((mdx . nil))))
+    (should (equal (json-serialize
+                    (plist-get (lsp-ltex-plus--settings-object) :dollarMath)
+                    :false-object :json-false :null-object nil)
+                   "{\"mdx\":false}")))
+  (let ((lsp-ltex-plus-dollar-math nil))
+    (should (hash-table-p (plist-get (lsp-ltex-plus--settings-object)
+                                     :dollarMath)))))
 
 (ert-deftest ltex-plus-settings-test-the-object-is-read-in-the-current-buffer ()
   "A buffer-local value is what goes out when the object is built there.

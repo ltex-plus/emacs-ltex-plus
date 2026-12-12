@@ -219,6 +219,7 @@ silently do nothing would say it works."
             lsp-ltex-plus-latex-commands
             lsp-ltex-plus-latex-environments
             lsp-ltex-plus-markdown-nodes
+            lsp-ltex-plus-dollar-math
             lsp-ltex-plus-lt-server-uri
             lsp-ltex-plus-lt-username
             lsp-ltex-plus-lt-api-key

@@ -373,6 +373,21 @@ actions as values (\"default\", \"ignore\", \"dummy\", \"pluralDummy\",
   :type 'alist
   :group 'lsp-ltex-plus)
 
+(defcustom lsp-ltex-plus-dollar-math nil
+  "Whether text between dollar signs is math, for each document language.
+An alist from language ID, a symbol, to a boolean.  With nil for a
+language, `$...$' and `$$...$$' are not recognized as math in documents
+of that language, and every dollar is checked as text.  A language that
+is not listed keeps math between dollars, so \\='((mdx . nil)) changes
+only MDX.  Only `markdown', `mdx', `quarto', `rmd' and `org' read it;
+the server ignores other keys.  Other kinds of math, such as `\\(...\\)'
+in Org, are not affected.
+
+Needs ltex-ls-plus 19.0.1 or later; an older server ignores it."
+  :type '(alist :key-type (symbol :tag "Language ID")
+                :value-type (boolean :tag "Dollars delimit math"))
+  :group 'lsp-ltex-plus)
+
 (defcustom lsp-ltex-plus-additional-rules-enable-picky-rules nil
   "Enable LanguageTool rules that are marked as picky.
 These are disabled by default, e.g., rules about passive voice, sentence length,
@@ -1318,6 +1333,7 @@ the server would drop them unread."
         :latex (list :commands (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-commands)
                      :environments (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-environments))
         :markdown (list :nodes (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-markdown-nodes))
+        :dollarMath (lsp-ltex-plus--bool-alist lsp-ltex-plus-dollar-math)
         :additionalRules (list :enablePickyRules (lsp-ltex-plus--bool
                                                   lsp-ltex-plus-additional-rules-enable-picky-rules)
                                :motherTongue (lsp-ltex-plus--str

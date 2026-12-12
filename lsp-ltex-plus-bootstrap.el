@@ -419,6 +419,7 @@ for the same reason."
     (lsp-ltex-plus-latex-commands                      . lsp-ltex-plus--symbol-keyed-alist-p)
     (lsp-ltex-plus-latex-environments                  . lsp-ltex-plus--symbol-keyed-alist-p)
     (lsp-ltex-plus-markdown-nodes                      . lsp-ltex-plus--symbol-keyed-alist-p)
+    (lsp-ltex-plus-dollar-math                         . lsp-ltex-plus--symbol-keyed-alist-p)
     (lsp-ltex-plus-additional-rules-enable-picky-rules . booleanp)
     (lsp-ltex-plus-additional-rules-mother-tongue      . string-or-null-p)
     (lsp-ltex-plus-additional-rules-language-model     . string-or-null-p)
