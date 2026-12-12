@@ -200,6 +200,7 @@ silently do nothing would say it works."
           (lambda (setting) (get setting 'safe-local-variable))
           '(lsp-ltex-plus-language
             lsp-ltex-plus-offered-languages
+            lsp-ltex-plus-preferred-variants
             lsp-ltex-plus-dictionary
             lsp-ltex-plus-enabled-rules
             lsp-ltex-plus-disabled-rules

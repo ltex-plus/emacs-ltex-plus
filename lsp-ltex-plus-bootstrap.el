@@ -411,6 +411,7 @@ for the same reason."
 (defconst lsp-ltex-plus--safe-variables
   '((lsp-ltex-plus-language                            . stringp)
     (lsp-ltex-plus-offered-languages                   . list-of-strings-p)
+    (lsp-ltex-plus-preferred-variants                  . list-of-strings-p)
     (lsp-ltex-plus-dictionary                          . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-enabled-rules                       . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-disabled-rules                      . lsp-ltex-plus--language-plist-p)

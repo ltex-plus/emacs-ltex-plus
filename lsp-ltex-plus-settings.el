@@ -258,8 +258,10 @@ generic language code like \"en\" or \"de\" to obtain spelling corrections (in
 addition to grammar corrections).
 
 When using the language code \"auto\", LTeX+ will try to detect the language of
-the document.  This is not recommended, as only generic languages like \"en\" or
-\"de\" will be detected and thus no spelling errors might be reported.
+the document.  LanguageTool detects only a bare language, such as \"en\" or
+\"de\"; for a language with regional variants the server checks with the
+variant `lsp-ltex-plus-preferred-variants' names, by default \"en-US\",
+\"de-DE\" or \"pt-BR\".
 
 A value that names a supported language with case ignored is sent to
 the server as the list of supported languages spells it, so \"en-us\"
@@ -273,6 +275,18 @@ end of the document; a later `language=#' restores this setting.
 To change it for one buffer, or for the whole session, from a menu of
 the supported languages, use \\[lsp-ltex-plus-change-language]."
   :type `(choice ,@(mapcar #'lsp-ltex-plus--language-const lsp-ltex-plus--languages))
+  :group 'lsp-ltex-plus)
+
+(defcustom lsp-ltex-plus-preferred-variants nil
+  "Regional variants the server checks with when the language is \"auto\".
+When `lsp-ltex-plus-language' is \"auto\" and LanguageTool detects a bare
+language that has regional variants, the server uses the variant listed
+here.  Without a variant, LanguageTool's English, German and Portuguese
+have no spell checking.  The list is merged with the server's default
+\(\"en-US\" \"de-DE\" \"pt-BR\") by base language: \\='(\"en-GB\") becomes
+\(\"en-GB\" \"de-DE\" \"pt-BR\").  Entries without a `-' are dropped, as
+LanguageTool rejects them."
+  :type '(repeat (string :tag "Language code"))
   :group 'lsp-ltex-plus)
 
 (defcustom lsp-ltex-plus-offered-languages nil
@@ -1312,7 +1326,7 @@ Every JSON type is made explicit at this boundary: an unset string is
 sent as \"\", a boolean as true or false rather than null, and an empty
 object as `{}'.
 
-Only what the server reads is here (checked against its source, 18.7.0).
+Only what the server reads is here (checked against its source, 19.0.1).
 The four language-keyed lists are absent: once the client has advertised
 the custom capability the server takes them from
 `ltex/workspaceSpecificConfiguration' alone, see
@@ -1329,6 +1343,7 @@ the server would drop them unread."
   ;; which the server never skips and nothing is checked against.
   (list :enabled (vector (lsp-ltex-plus--language-id))
         :language (lsp-ltex-plus--canonical-language lsp-ltex-plus-language)
+        :preferredVariants (vconcat lsp-ltex-plus-preferred-variants)
         :bibtex (list :fields (lsp-ltex-plus--bool-alist lsp-ltex-plus-bibtex-fields))
         :latex (list :commands (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-commands)
                      :environments (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-environments))

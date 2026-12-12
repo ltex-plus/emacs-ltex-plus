@@ -625,7 +625,7 @@ Its didOpen never goes out, and its mode line does not claim a check."
     "languageToolOrg.username" "language" "latex.commands"
     "latex.environments" "ltex-ls.logLevel" "markdown.nodes"
     "maxRequestSize" "paragraphCacheEnabled" "paragraphCacheTtlMinutes"
-    "sentenceCacheSize")
+    "preferredVariants" "sentenceCacheSize")
   "Every `ltex.*' setting the client sends, in the server's dotted spelling.
 Each is one the server's own settings parser reads; a key added to the
 object without being added here is one nobody checked against the
@@ -700,6 +700,16 @@ boolean.  Serialized as `jsonrpc' serializes a message."
   (let ((lsp-ltex-plus-dollar-math nil))
     (should (hash-table-p (plist-get (lsp-ltex-plus--settings-object)
                                      :dollarMath)))))
+
+(ert-deftest ltex-plus-settings-test-preferred-variants-are-sent-as-an-array ()
+  "The list goes out as a JSON array, and unset as []."
+  (ltex-plus-test-reset)
+  (let ((lsp-ltex-plus-preferred-variants '("en-GB")))
+    (should (equal (plist-get (lsp-ltex-plus--settings-object) :preferredVariants)
+                   ["en-GB"])))
+  (let ((lsp-ltex-plus-preferred-variants nil))
+    (should (equal (plist-get (lsp-ltex-plus--settings-object) :preferredVariants)
+                   []))))
 
 (ert-deftest ltex-plus-settings-test-the-object-is-read-in-the-current-buffer ()
   "A buffer-local value is what goes out when the object is built there.
