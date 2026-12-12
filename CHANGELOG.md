@@ -4,10 +4,10 @@
 
 ### Added
 - **`lsp-ltex-plus-dollar-math`** (default nil), sent as `ltex.dollarMath`. An alist from language ID to a boolean: with `nil` for a language, `$…$` and `$$…$$` are not recognized as math in documents of that language, and every dollar is checked as text. `'((mdx . nil))` changes only MDX. Only `markdown`, `mdx`, `quarto`, `rmd` and `org` read it. For a project with prices but no formulas, such as an MDX website, which can set it in its `.dir-locals.el` without Emacs asking. Needs ltex-ls-plus 19.0.1 or later ([ltex-ls-plus#253](https://github.com/ltex-plus/ltex-ls-plus/pull/253)); an older server ignores it.
+- **`lsp-ltex-plus-preferred-variants`** (default nil), sent as `ltex.preferredVariants`. When `lsp-ltex-plus-language` is `"auto"` and LanguageTool detects a bare language that has regional variants, the server uses the variant listed here. The list is merged with the server's default `("en-US" "de-DE" "pt-BR")` by base language: `'("en-GB")` becomes `("en-GB" "de-DE" "pt-BR")`. The server has read it since 18.7.0.
 
 ### Changed
 - **An error message from the server is shown in `*Warnings*`.** A `window/showMessage` of type Error was shown in the echo area, where the next message replaced it at once. It is now shown with `display-warning`, every time the server sends it. No published ltex-ls-plus sends one yet; a server change, not yet in a nightly build, sends one on every check that the LanguageTool HTTP server refused, such as a check LanguageTool Premium refused with HTTP 403 for an invalid API key. Other messages from the server are still shown in the echo area.
-- **`lsp-ltex-plus-preferred-variants`** (default nil), sent as `ltex.preferredVariants`. When `lsp-ltex-plus-language` is `"auto"` and LanguageTool detects a bare language that has regional variants, the server uses the variant listed here. The list is merged with the server's default `("en-US" "de-DE" "pt-BR")` by base language: `'("en-GB")` becomes `("en-GB" "de-DE" "pt-BR")`. The server has read it since 18.7.0.
 
 ### Fixed
 - **`lsp-ltex-plus-bibtex-fields` was ignored by the server when it turned a field off.** A cell such as `(maintitle . nil)` was sent as `"maintitle": null`, and the server ignores the whole setting, with no message, as soon as one value in it is not a boolean. `nil` is now sent as `false`.
