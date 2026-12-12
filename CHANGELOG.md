@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## [1.4.0] - 2026-12-13
 
 ### Added
 - **`lsp-ltex-plus-dollar-math`** (default nil), sent as `ltex.dollarMath`. An alist from language ID to a boolean: with `nil` for a language, `$…$` and `$$…$$` are not recognized as math in documents of that language, and every dollar is checked as text. `'((mdx . nil))` changes only MDX. Only `markdown`, `mdx`, `quarto`, `rmd` and `org` read it. For a project with prices but no formulas, such as an MDX website, which can set it in its `.dir-locals.el` without Emacs asking. Needs ltex-ls-plus 19.0.1 or later ([ltex-ls-plus#253](https://github.com/ltex-plus/ltex-ls-plus/pull/253)); an older server ignores it.
