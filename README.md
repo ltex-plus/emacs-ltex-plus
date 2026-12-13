@@ -706,7 +706,7 @@ The line under each paragraph is the verdict for that paragraph, coloured like a
 
 The time beside the `* Examples` heading runs from when the text was sent to the server to when the first answer came back. While you type, the text is sent only after you stop typing for `lsp-ltex-plus-idle-delay`; that wait is not in the time.
 
-"Using cache" after the time means that the server was allowed to reuse the results it stored for paragraphs it has checked before: so after `G`, when the doctor opens, and after `r`. It is no promise that the server had any. The server keeps a document's cached results for `lsp-ltex-plus-paragraph-cache-ttl-minutes` (30) minutes unused, so after a doctor has been left open longer than that, `G` checks every paragraph again.
+"Cache on" after the time means that the server was allowed to reuse the results it stored for paragraphs it has checked before: so after `G`, when the doctor opens, and after `r`. It is no promise that the server had any. The server keeps a document's cached results for `lsp-ltex-plus-paragraph-cache-ttl-minutes` (30) minutes unused, so after a doctor has been left open longer than that, `G` checks every paragraph again.
 
 Keys in the doctor buffer: `g` writes the report again and has the server check the examples without its cached results, so the timings measure a check; `G` does the same and lets the server reuse its cached results; `r` restarts the server, `v` shows or hides the setting behind each value, `q` buries the buffer. Each value names its setting — `Idle delay :: 0.5 s (lsp-ltex-plus-idle-delay)` — but the name is hidden until you press `v`, so the report reads as answers rather than as variables.
 

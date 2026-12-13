@@ -154,7 +154,7 @@ the server."
     (setq lsp-ltex-plus-doctor--use-cache t)
     (lsp-ltex-plus-doctor--show-status)
     (should (string-match-p
-             "checked in [0-9.]+ s (using cache)\\'"
+             "checked in [0-9.]+ s (cache on)\\'"
              (substring-no-properties
               (overlay-get lsp-ltex-plus-doctor--overall 'after-string))))
     (should (string-match-p "Success" (ltex-plus-doctor-test--status

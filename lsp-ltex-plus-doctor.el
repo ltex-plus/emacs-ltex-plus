@@ -677,7 +677,7 @@ after the magic comment that disabled it for the report."
          (propertize (format "  checked in %.1f s%s"
                              lsp-ltex-plus-doctor--answered
                              (if lsp-ltex-plus-doctor--use-cache
-                                 " (using cache)"
+                                 " (cache on)"
                                ""))
                      'face 'success))
         ((not lsp-ltex-plus-mode)
@@ -865,7 +865,7 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
   is sent only after you stop typing for =lsp-ltex-plus-idle-delay=,
   now %s s; that wait is not in the time.
 
-  \"Using cache\" after the time means that the server was allowed to
+  \"Cache on\" after the time means that the server was allowed to
   reuse the results it stored for paragraphs it has checked before: so
   after =G=, when the doctor opens, and after =r=.  It is no promise
   that the server had any.  The server keeps a document's cached results
