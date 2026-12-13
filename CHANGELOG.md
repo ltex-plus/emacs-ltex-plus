@@ -8,6 +8,9 @@
 ### Changed
 - **`g` and `G` in the doctor keep point where it was.** Point used to go to the top of the buffer. It now goes back to the same line and column, and each window showing the doctor keeps the same line at its top. If the report gains or loses lines, the same line can hold different text.
 
+### Fixed
+- **The doctor no longer prints "uncompressing jsonrpc.el.gz" each time it writes the report.** It reads jsonrpc's version from its source file, which Emacs installs compressed.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

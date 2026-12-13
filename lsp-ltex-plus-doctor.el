@@ -118,11 +118,16 @@ moment.")
 
 ;;;; -- Facts to report ---------------------------------------------------------
 
+(defvar jka-compr-verbose)
+
 (defun lsp-ltex-plus-doctor--library-version (library)
   "Return the `Version:' header of LIBRARY's source, or nil.
 Read from the file: neither this package nor `jsonrpc' defines a
-variable holding its version, and the header is what a release bumps."
-  (let ((file (locate-library (concat library ".el"))))
+variable holding its version, and the header is what a release bumps.
+Emacs installs its own libraries compressed, and reading one prints
+\"uncompressing jsonrpc.el.gz\" unless `jka-compr-verbose' is nil."
+  (let ((file (locate-library (concat library ".el")))
+        (jka-compr-verbose nil))
     (and file
          (file-readable-p file)
          (lm-with-file file (lm-header "version")))))
