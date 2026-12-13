@@ -465,7 +465,6 @@ The server reads the setting from the document's buffer before every
 check, so the value here is the one the examples are checked with."
   (let ((lsp-ltex-plus-paragraph-cache-enabled t))
     (ltex-plus-doctor-test--with-report
-      ;; The first report is a `g'.
       (should (eq :json-false
                   (plist-get (lsp-ltex-plus--settings-object)
                              :paragraphCacheEnabled)))
@@ -476,19 +475,27 @@ check, so the value here is the one the examples are checked with."
       (should (eq :json-false
                   (plist-get (lsp-ltex-plus--settings-object)
                              :paragraphCacheEnabled))))
-    ;; Calling the doctor again is a `g', whatever key came last.
+    ;; A document the server does not have open is checked with the
+    ;; cache on; calling the doctor again on an open one is a `g',
+    ;; whatever key came last; `r' turns the cache on.
     (cl-letf (((symbol-function 'lsp-ltex-plus-mode) #'ignore)
               ((symbol-function 'lsp-ltex-plus--live-connection) #'ignore)
+              ((symbol-function 'lsp-ltex-plus-restart-server) #'ignore)
               ((symbol-function 'pop-to-buffer-same-window) #'ignore)
               (lsp-ltex-plus-doctor-buffer-name "*ltex-plus-doctor-again*"))
       (unwind-protect
           (progn
             (lsp-ltex-plus-doctor)
             (with-current-buffer lsp-ltex-plus-doctor-buffer-name
+              (should lsp-ltex-plus-paragraph-cache-enabled)
+              (setq lsp-ltex-plus--document-uri "ltex-plus://buffer/test")
               (lsp-ltex-plus-doctor-refresh-cached))
             (lsp-ltex-plus-doctor)
             (with-current-buffer lsp-ltex-plus-doctor-buffer-name
-              (should-not lsp-ltex-plus-paragraph-cache-enabled)))
+              (should-not lsp-ltex-plus-paragraph-cache-enabled)
+              (lsp-ltex-plus-doctor-restart-server)
+              (should lsp-ltex-plus-paragraph-cache-enabled)
+              (setq lsp-ltex-plus--document-uri nil)))
         (with-current-buffer lsp-ltex-plus-doctor-buffer-name
           (lsp-ltex-plus-doctor--cancel-timer))
         (kill-buffer lsp-ltex-plus-doctor-buffer-name)))

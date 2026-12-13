@@ -89,7 +89,10 @@ The clock each section\='s timing is measured from.")
 
 (defvar-local lsp-ltex-plus-doctor--use-cache nil
   "Whether the server may reuse its cached results for this buffer.
-Nil after `g\=', so that the timings measure a check; t after `G\='.")
+Nil after `g\=', so that the timings measure a check; t after `G\='.
+Also t when the server has nothing cached for this buffer: when the
+doctor opens its document and after `r\='.  The server stores results
+only while the cache is on, so that check stores what `G\=' reuses.")
 
 (defvar-local lsp-ltex-plus-doctor--timer nil
   "The timer that gives up waiting, or nil.")
@@ -935,10 +938,13 @@ the timings measure a check."
   (lsp-ltex-plus-doctor--fill-in-place))
 
 (defun lsp-ltex-plus-doctor-restart-server ()
-  "Restart `ltex-ls-plus' and report again once it is up."
+  "Restart `ltex-ls-plus' and report again once it is up.
+A new server has nothing cached, so the cache is on for this check and
+the server stores what a later `G\=' reuses."
   (interactive)
   (lsp-ltex-plus-restart-server)
-  (lsp-ltex-plus-doctor-refresh))
+  (setq lsp-ltex-plus-doctor--use-cache t)
+  (lsp-ltex-plus-doctor--fill-in-place))
 
 (defun lsp-ltex-plus-doctor-toggle-options ()
   "Show or hide the setting that stands behind each value."
@@ -1026,9 +1032,12 @@ each log is going."
       ;; about the directory the command was called from, and a buried
       ;; doctor called again from elsewhere is about the new one.
       (setq default-directory directory)
-      ;; As `g': a doctor called again, after a `G', checks without the
-      ;; cache.
-      (setq lsp-ltex-plus-doctor--use-cache nil)
+      ;; A doctor called again checks without the cache, as `g' does.
+      ;; A document the server does not have open has nothing cached:
+      ;; check it with the cache on, so that the server stores what a
+      ;; later `G' reuses.
+      (setq lsp-ltex-plus-doctor--use-cache
+            (null lsp-ltex-plus--document-uri))
       (lsp-ltex-plus-doctor--fill)
       ;; Explicitly, not through the dispatcher: this buffer is checked
       ;; whatever set of modes the user enabled the package for.
