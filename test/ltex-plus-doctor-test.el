@@ -441,6 +441,22 @@ reader wants the file, not the pattern."
     (let ((lsp-ltex-plus-server-log-file "/tmp/ltex-${PID}.log"))
       (should-not (lsp-ltex-plus-doctor--server-log-file)))))
 
+;;;; -- Refreshing ------------------------------------------------------------------
+
+(ert-deftest ltex-plus-doctor-test-a-refresh-keeps-point ()
+  "`g\=' and `G\=' leave point on the line and column it was on."
+  (ltex-plus-doctor-test--with-report
+    (goto-char (point-max))
+    (forward-line -3)
+    (move-to-column 4)
+    (let ((line (line-number-at-pos)))
+      (lsp-ltex-plus-doctor-refresh)
+      (should (= line (line-number-at-pos)))
+      (should (= 4 (current-column)))
+      (lsp-ltex-plus-doctor-refresh-cached)
+      (should (= line (line-number-at-pos)))
+      (should (= 4 (current-column))))))
+
 ;;;; -- The server's cache --------------------------------------------------------
 
 (ert-deftest ltex-plus-doctor-test-g-checks-without-the-cache ()

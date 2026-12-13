@@ -876,19 +876,45 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
 
 ;;;; -- The mode and its commands -----------------------------------------------
 
+(defun lsp-ltex-plus-doctor--line-start (line)
+  "Return the position where LINE begins, or the end of the buffer."
+  (save-excursion
+    (goto-char (point-min))
+    (forward-line (1- line))
+    (point)))
+
+(defun lsp-ltex-plus-doctor--fill-in-place ()
+  "Fill the buffer again and keep point and each window where they were.
+Point goes back to the same line and column, and each window showing
+this buffer keeps the same line at its top.  The report may have gained
+or lost lines, so the same line is not always the same text."
+  (let ((line (line-number-at-pos))
+        (column (current-column))
+        (windows (mapcar (lambda (window)
+                           (list window
+                                 (line-number-at-pos (window-start window))
+                                 (line-number-at-pos (window-point window))))
+                         (get-buffer-window-list nil nil t))))
+    (lsp-ltex-plus-doctor--fill)
+    (pcase-dolist (`(,window ,start ,at) windows)
+      (set-window-point window (lsp-ltex-plus-doctor--line-start at))
+      (set-window-start window (lsp-ltex-plus-doctor--line-start start) t))
+    (goto-char (lsp-ltex-plus-doctor--line-start line))
+    (move-to-column column)))
+
 (defun lsp-ltex-plus-doctor-refresh (&rest _)
   "Write the report again, with what is true now.
 The server checks the examples again without its cached results, so
 the timings measure a check."
   (interactive)
   (setq lsp-ltex-plus-doctor--use-cache nil)
-  (lsp-ltex-plus-doctor--fill))
+  (lsp-ltex-plus-doctor--fill-in-place))
 
 (defun lsp-ltex-plus-doctor-refresh-cached ()
   "Write the report again, and let the server reuse its cached results."
   (interactive)
   (setq lsp-ltex-plus-doctor--use-cache t)
-  (lsp-ltex-plus-doctor--fill))
+  (lsp-ltex-plus-doctor--fill-in-place))
 
 (defun lsp-ltex-plus-doctor-restart-server ()
   "Restart `ltex-ls-plus' and report again once it is up."
