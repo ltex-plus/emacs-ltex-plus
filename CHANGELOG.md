@@ -1,5 +1,10 @@
 # Change Log
 
+## Unreleased
+
+### Added
+- **`G` in the doctor** writes the report again and lets the server reuse its cached results. `g` now has the server check the examples without its cached results, so the timings measure a check: the doctor sets `lsp-ltex-plus-paragraph-cache-enabled` to nil in its own buffer, and to t after `G`.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

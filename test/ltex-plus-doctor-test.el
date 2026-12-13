@@ -441,6 +441,28 @@ reader wants the file, not the pattern."
     (let ((lsp-ltex-plus-server-log-file "/tmp/ltex-${PID}.log"))
       (should-not (lsp-ltex-plus-doctor--server-log-file)))))
 
+;;;; -- The server's cache --------------------------------------------------------
+
+(ert-deftest ltex-plus-doctor-test-g-checks-without-the-cache ()
+  "`g\=' turns the server's paragraph cache off for this buffer, `G\=' on.
+The server reads the setting from the document's buffer before every
+check, so the value here is the one the examples are checked with."
+  (let ((lsp-ltex-plus-paragraph-cache-enabled t))
+    (ltex-plus-doctor-test--with-report
+      ;; The first report is a `g'.
+      (should (eq :json-false
+                  (plist-get (lsp-ltex-plus--settings-object)
+                             :paragraphCacheEnabled)))
+      (lsp-ltex-plus-doctor-refresh-cached)
+      (should (eq t (plist-get (lsp-ltex-plus--settings-object)
+                               :paragraphCacheEnabled)))
+      (lsp-ltex-plus-doctor-refresh)
+      (should (eq :json-false
+                  (plist-get (lsp-ltex-plus--settings-object)
+                             :paragraphCacheEnabled))))
+    ;; Only this buffer.
+    (should (eq t lsp-ltex-plus-paragraph-cache-enabled))))
+
 ;;;; -- On a server -------------------------------------------------------------
 
 (ert-deftest ltex-plus-doctor-test-the-document-is-opened-as-org ()

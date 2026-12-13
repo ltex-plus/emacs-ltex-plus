@@ -87,6 +87,10 @@ around the sample text, an `:overlay\=' carrying the status, and
   "When the current report was written, as a float time.
 The clock each section\='s timing is measured from.")
 
+(defvar-local lsp-ltex-plus-doctor--use-cache nil
+  "Whether the server may reuse its cached results for this buffer.
+Nil after `g\=', so that the timings measure a check; t after `G\='.")
+
 (defvar-local lsp-ltex-plus-doctor--timer nil
   "The timer that gives up waiting, or nil.")
 
@@ -570,7 +574,8 @@ so none of it is offered to the server as prose."
   (insert "#+title: LTeX+ doctor\n"
           "#+options: toc:nil\n"
           "#+startup: entitiesplain descriptivelinks showeverything\n\n"
-          "  =g=  write this report again\n"
+          "  =g=  write this report again, and check the examples again\n"
+          "  =G=  the same, with the results the server has cached\n"
           "  =r=  restart the server\n"
           "  =v=  show the setting behind each value\n"
           "  =C-c \"=  fix the mistake at point (in the examples below)\n"
@@ -810,6 +815,10 @@ section per sample, each switching the language for what follows it."
         (buffer-undo-list t)
         report-end)
     (lsp-ltex-plus-doctor--project-settings)
+    ;; After the directory-local settings, which may set it too.  The
+    ;; server reads it from this buffer before every check.
+    (setq-local lsp-ltex-plus-paragraph-cache-enabled
+                lsp-ltex-plus-doctor--use-cache)
     (lsp-ltex-plus-doctor--display-settings)
     (lsp-ltex-plus-doctor--cancel-timer)
     (lsp-ltex-plus-doctor--delete-overlays)
@@ -868,8 +877,17 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
 ;;;; -- The mode and its commands -----------------------------------------------
 
 (defun lsp-ltex-plus-doctor-refresh (&rest _)
-  "Write the report again, with what is true now."
+  "Write the report again, with what is true now.
+The server checks the examples again without its cached results, so
+the timings measure a check."
   (interactive)
+  (setq lsp-ltex-plus-doctor--use-cache nil)
+  (lsp-ltex-plus-doctor--fill))
+
+(defun lsp-ltex-plus-doctor-refresh-cached ()
+  "Write the report again, and let the server reuse its cached results."
+  (interactive)
+  (setq lsp-ltex-plus-doctor--use-cache t)
   (lsp-ltex-plus-doctor--fill))
 
 (defun lsp-ltex-plus-doctor-restart-server ()
@@ -893,6 +911,7 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
 
 (defconst lsp-ltex-plus-doctor--keys
   '((?g . lsp-ltex-plus-doctor-refresh)
+    (?G . lsp-ltex-plus-doctor-refresh-cached)
     (?r . lsp-ltex-plus-doctor-restart-server)
     (?v . lsp-ltex-plus-doctor-toggle-options)
     (?q . bury-buffer))
@@ -916,6 +935,7 @@ is free to mean something."
 (defvar-keymap lsp-ltex-plus-doctor-mode-map
   :doc "Keymap for `lsp-ltex-plus-doctor-mode'."
   "g" #'lsp-ltex-plus-doctor-key
+  "G" #'lsp-ltex-plus-doctor-key
   "r" #'lsp-ltex-plus-doctor-key
   "v" #'lsp-ltex-plus-doctor-key
   "q" #'lsp-ltex-plus-doctor-key)
