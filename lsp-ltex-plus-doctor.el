@@ -1026,6 +1026,9 @@ each log is going."
       ;; about the directory the command was called from, and a buried
       ;; doctor called again from elsewhere is about the new one.
       (setq default-directory directory)
+      ;; As `g': a doctor called again, after a `G', checks without the
+      ;; cache.
+      (setq lsp-ltex-plus-doctor--use-cache nil)
       (lsp-ltex-plus-doctor--fill)
       ;; Explicitly, not through the dispatcher: this buffer is checked
       ;; whatever set of modes the user enabled the package for.

@@ -476,6 +476,22 @@ check, so the value here is the one the examples are checked with."
       (should (eq :json-false
                   (plist-get (lsp-ltex-plus--settings-object)
                              :paragraphCacheEnabled))))
+    ;; Calling the doctor again is a `g', whatever key came last.
+    (cl-letf (((symbol-function 'lsp-ltex-plus-mode) #'ignore)
+              ((symbol-function 'lsp-ltex-plus--live-connection) #'ignore)
+              ((symbol-function 'pop-to-buffer-same-window) #'ignore)
+              (lsp-ltex-plus-doctor-buffer-name "*ltex-plus-doctor-again*"))
+      (unwind-protect
+          (progn
+            (lsp-ltex-plus-doctor)
+            (with-current-buffer lsp-ltex-plus-doctor-buffer-name
+              (lsp-ltex-plus-doctor-refresh-cached))
+            (lsp-ltex-plus-doctor)
+            (with-current-buffer lsp-ltex-plus-doctor-buffer-name
+              (should-not lsp-ltex-plus-paragraph-cache-enabled)))
+        (with-current-buffer lsp-ltex-plus-doctor-buffer-name
+          (lsp-ltex-plus-doctor--cancel-timer))
+        (kill-buffer lsp-ltex-plus-doctor-buffer-name)))
     ;; Only this buffer.
     (should (eq t lsp-ltex-plus-paragraph-cache-enabled))))
 

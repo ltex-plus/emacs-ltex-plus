@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **`G` in the doctor** writes the report again and lets the server reuse its cached results. `g` now has the server check the examples without its cached results, so the timings measure a check: the doctor sets `lsp-ltex-plus-paragraph-cache-enabled` to nil in its own buffer, and to t after `G`.
+- **`G` in the doctor** writes the report again and lets the server reuse its cached results. `g` now has the server check the examples without its cached results, so the timings measure a check: the doctor sets `lsp-ltex-plus-paragraph-cache-enabled` to nil in its own buffer, and to t after `G`. Calling `M-x lsp-ltex-plus-doctor` again on an open doctor does what `g` does.
 
 ### Changed
 - **`g` and `G` in the doctor keep point where it was.** Point used to go to the top of the buffer. It now goes back to the same line and column, and each window showing the doctor keeps the same line at its top. If the report gains or loses lines, the same line can hold different text.
