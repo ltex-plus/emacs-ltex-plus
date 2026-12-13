@@ -84,7 +84,7 @@ around the sample text, an `:overlay\=' carrying the status, and
 `:found\=' once the server has flagged something in it.")
 
 (defvar-local lsp-ltex-plus-doctor--started nil
-  "When the current report was written, as a float time.
+  "When the current report was sent to the server, as a float time.
 The clock each section\='s timing is measured from.")
 
 (defvar-local lsp-ltex-plus-doctor--use-cache nil
@@ -853,8 +853,14 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
   loads, which takes a few seconds.
 
 ")
+    (insert (format "\
+  The time beside the heading runs from when the text was sent to the
+  server to when the first answer came back.  While you type, the text
+  is sent only after you stop typing for =lsp-ltex-plus-idle-delay=,
+  now %s s; that wait is not in the time.
+
+" lsp-ltex-plus-idle-delay))
     (setq lsp-ltex-plus-doctor--answered nil)
-    (setq lsp-ltex-plus-doctor--started (float-time))
     (setq report-end (point-marker))
     (let ((first t))
       (dolist (sample lsp-ltex-plus-doctor--samples)
@@ -864,6 +870,13 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
     (setq lsp-ltex-plus-doctor--sections
           (nreverse lsp-ltex-plus-doctor--sections))
     (lsp-ltex-plus-doctor--protect-report report-end)
+    ;; Rewriting the buffer was an edit, which the client would send
+    ;; only after `lsp-ltex-plus-idle-delay'.  Send it now, so that the
+    ;; time shown is the check's and not that wait.  Before the
+    ;; document is open nothing is pending and nothing is sent;
+    ;; `lsp-ltex-plus-doctor' writes the report again once it is.
+    (lsp-ltex-plus--send-changes)
+    (setq lsp-ltex-plus-doctor--started (float-time))
     (lsp-ltex-plus-doctor--show-status)
     ;; Nothing folded: every section of this report is something the
     ;; reader is meant to see without going looking for it.  Org 9.6,

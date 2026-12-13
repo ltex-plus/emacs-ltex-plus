@@ -7,6 +7,7 @@
 
 ### Changed
 - **`g` and `G` in the doctor keep point where it was.** Point used to go to the top of the buffer. It now goes back to the same line and column, and each window showing the doctor keeps the same line at its top. If the report gains or loses lines, the same line can hold different text.
+- **The doctor's time no longer includes `lsp-ltex-plus-idle-delay`.** Writing the report again is an edit, and the client sent it to the server only after that delay, so the time shown was the check plus the delay. The doctor now sends the text at once and starts the clock then. A paragraph above the examples says that the wait after typing is not in the time.
 
 ### Fixed
 - **The doctor no longer prints "uncompressing jsonrpc.el.gz" each time it writes the report.** It reads jsonrpc's version from its source file, which Emacs installs compressed.

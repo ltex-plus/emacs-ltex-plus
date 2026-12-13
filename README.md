@@ -704,6 +704,8 @@ The line under each paragraph is the verdict for that paragraph, coloured like a
 
 **A paragraph never goes quiet to mean "nothing wrong"**, because every sample is wrong on purpose: after thirty seconds with no answer the verdict becomes `No answer after 30 seconds: the server may have run out of memory while loading this language`, which names `lsp-ltex-plus-java-max-heap` as the setting to raise. LTeX+ checks the whole buffer in one go, so a language used for the first time keeps every heading waiting while the server loads a language model — a few seconds.
 
+The time beside the `* Examples` heading runs from when the text was sent to the server to when the first answer came back. While you type, the text is sent only after you stop typing for `lsp-ltex-plus-idle-delay`; that wait is not in the time.
+
 Keys in the doctor buffer: `g` writes the report again and has the server check the examples without its cached results, so the timings measure a check; `G` does the same and lets the server reuse its cached results; `r` restarts the server, `v` shows or hides the setting behind each value, `q` buries the buffer. Each value names its setting — `Idle delay :: 0.5 s (lsp-ltex-plus-idle-delay)` — but the name is hidden until you press `v`, so the report reads as answers rather than as variables.
 
 Run it inside a project and the report is that project's: the doctor applies the directory-local settings of the directory it was called from, so a `.dir-locals.el` naming another language is what the report shows.

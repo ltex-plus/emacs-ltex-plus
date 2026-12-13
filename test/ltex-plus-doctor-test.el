@@ -510,5 +510,29 @@ registered as plain text."
         (when (get-buffer lsp-ltex-plus-doctor-buffer-name)
           (kill-buffer lsp-ltex-plus-doctor-buffer-name))))))
 
+(ert-deftest ltex-plus-doctor-test-a-refresh-is-sent-at-once ()
+  "`g\=' sends the text without waiting for `lsp-ltex-plus-idle-delay'.
+The time the doctor shows is measured from the send, so a refresh that
+waited for the delay would show the delay as part of the check."
+  (ltex-plus-fake-with-connection
+    (let ((inhibit-message t)
+          (lsp-ltex-plus-idle-delay 3600))
+      (unwind-protect
+          (progn
+            (lsp-ltex-plus-doctor)
+            (ltex-plus-fake-wait-for
+             (lambda () (ltex-plus-fake-received 'textDocument/didOpen)))
+            (let ((sent (length (ltex-plus-fake-received
+                                 'textDocument/didChange))))
+              (with-current-buffer lsp-ltex-plus-doctor-buffer-name
+                (lsp-ltex-plus-doctor-refresh)
+                (should-not lsp-ltex-plus--change-timer))
+              (ltex-plus-fake-wait-for
+               (lambda () (> (length (ltex-plus-fake-received
+                                      'textDocument/didChange))
+                             sent)))))
+        (when (get-buffer lsp-ltex-plus-doctor-buffer-name)
+          (kill-buffer lsp-ltex-plus-doctor-buffer-name))))))
+
 (provide 'ltex-plus-doctor-test)
 ;;; ltex-plus-doctor-test.el ends here
