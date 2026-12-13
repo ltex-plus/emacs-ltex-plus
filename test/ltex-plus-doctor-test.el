@@ -147,7 +147,14 @@ the server."
           (list (ltex-plus-doctor-test--diagnostic-on "spellling")))
     (lsp-ltex-plus-doctor--on-diagnostics (current-buffer))
     (should (string-match-p
-             "checked in [0-9.]+ s"
+             "checked in [0-9.]+ s\\'"
+             (substring-no-properties
+              (overlay-get lsp-ltex-plus-doctor--overall 'after-string))))
+    ;; After `G' the time says the server was allowed its cache.
+    (setq lsp-ltex-plus-doctor--use-cache t)
+    (lsp-ltex-plus-doctor--show-status)
+    (should (string-match-p
+             "checked in [0-9.]+ s (using cache)\\'"
              (substring-no-properties
               (overlay-get lsp-ltex-plus-doctor--overall 'after-string))))
     (should (string-match-p "Success" (ltex-plus-doctor-test--status

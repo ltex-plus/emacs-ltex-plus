@@ -674,8 +674,11 @@ after the magic comment that disabled it for the report."
 (defun lsp-ltex-plus-doctor--overall-status ()
   "Return what to show beside the heading of the samples."
   (cond (lsp-ltex-plus-doctor--answered
-         (propertize (format "  checked in %.1f s"
-                             lsp-ltex-plus-doctor--answered)
+         (propertize (format "  checked in %.1f s%s"
+                             lsp-ltex-plus-doctor--answered
+                             (if lsp-ltex-plus-doctor--use-cache
+                                 " (using cache)"
+                               ""))
                      'face 'success))
         ((not lsp-ltex-plus-mode)
          (propertize "  nothing was sent to the server" 'face 'error))
@@ -862,7 +865,15 @@ advanced-usage.html#magic-comments][magic comment]]: it sets the language for th
   is sent only after you stop typing for =lsp-ltex-plus-idle-delay=,
   now %s s; that wait is not in the time.
 
-" lsp-ltex-plus-idle-delay))
+  \"Using cache\" after the time means that the server was allowed to
+  reuse the results it stored for paragraphs it has checked before: so
+  after =G=, when the doctor opens, and after =r=.  It is no promise
+  that the server had any.  The server keeps a document's cached results
+  for %s minutes unused (=lsp-ltex-plus-paragraph-cache-ttl-minutes=), so
+  after a doctor has been left open longer than that, =G= checks every
+  paragraph again.
+
+" lsp-ltex-plus-idle-delay lsp-ltex-plus-paragraph-cache-ttl-minutes))
     (setq lsp-ltex-plus-doctor--answered nil)
     (setq report-end (point-marker))
     (let ((first t))
