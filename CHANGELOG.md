@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## [1.5.0] - 2026-12-14
 
 ### Added
 - **`M-x lsp-ltex-plus-check-buffer`** has the server check the current buffer again without modifying the text, for example after LanguageTool Premium refused a check with HTTP 503 because it was overloaded. Called from Lisp, it takes a buffer and returns non-nil when the text was sent.
