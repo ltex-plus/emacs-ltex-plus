@@ -1,5 +1,10 @@
 # Change Log
 
+## [1.5.1] - 2026-12-14
+
+### Fixed
+- **Under flycheck, an underline on the first line of a comint input landed on the prompt.** A comint prompt such as `Pi> ` is a field of its own, and the column sent to flycheck was counted from after it, while flycheck counts from the start of the line. Every underline on that line landed the prompt's width to the left of its word: with the input `Yes …`, the prompt `Pi>` was underlined. Flymake was not affected. Since 1.0.0.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added
