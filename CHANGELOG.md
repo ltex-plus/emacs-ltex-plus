@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **`M-x lsp-ltex-plus-check-buffer`** has the server check the current buffer again without modifying the text, for example after LanguageTool Premium refused a check with HTTP 503 because it was overloaded. Called from Lisp, it takes a buffer and returns non-nil when the text was sent.
 - **`M-x lsp-ltex-plus-visit-settings-file`** opens the file holding the dictionary, the enabled rules, the disabled rules or the hidden false positives, picked from a menu. When the current buffer's project keeps a file for that list, it also asks whether to open the project file or the global one. Saving the buffer runs `lsp-ltex-plus-reload-settings`, so the server checks against the edited list from its next check on.
 
 ### Changed

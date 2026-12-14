@@ -134,6 +134,37 @@ starts, such as the executable or the Java to run it with; those need
     (message "[lsp-ltex-plus] Settings reloaded; no server is running.")))
 
 ;;;###autoload
+(defun lsp-ltex-plus-check-buffer (&optional buffer interactive)
+  "Have the server check BUFFER again, by default the current buffer.
+
+The server checks a buffer when it is modified, so this is hardly ever
+needed.  Use it when a check failed -- for example, when LanguageTool
+Premium refused it because the server was overloaded -- to send the
+check again without modifying the text.
+
+Return non-nil when the text was sent.  Nothing is sent when the buffer
+is not checked by this package, or when a comint buffer is busy and so
+has no input to check; called interactively (INTERACTIVE non-nil),
+this is reported as an error."
+  (interactive (list nil t))
+  (with-current-buffer (or buffer (current-buffer))
+    (let ((reason
+           (cond
+            ((not (lsp-ltex-plus--document-open-p))
+             "is not checked by lsp-ltex-plus")
+            ((not (lsp-ltex-plus--document-region))
+             "has no input to check while its program is busy"))))
+      (cond
+       (reason
+        (when interactive
+          (user-error "[lsp-ltex-plus] Buffer %s %s" (buffer-name) reason))
+        nil)
+       ((lsp-ltex-plus--send-text)
+        (when interactive
+          (message "[lsp-ltex-plus] Sent %s to the server" (buffer-name)))
+        t)))))
+
+;;;###autoload
 (defun lsp-ltex-plus-visit-settings-file (file)
   "Open FILE, a file holding one of the four lists, for editing.
 

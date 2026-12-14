@@ -676,18 +676,27 @@ when the server has gone."
     (when (buffer-live-p buffer)
       (with-current-buffer buffer
         (when lsp-ltex-plus--change-timer
-          (cancel-timer lsp-ltex-plus--change-timer)
-          (setq lsp-ltex-plus--change-timer nil)
-          (when-let* ((uri lsp-ltex-plus--document-uri)
-                      (conn (lsp-ltex-plus--live-connection)))
-            (cl-incf lsp-ltex-plus--document-version)
-            (lsp-ltex-plus--log "didChange %s v%d" (buffer-name) lsp-ltex-plus--document-version)
-            (jsonrpc-notify conn 'textDocument/didChange
-                            (list :textDocument
-                                  (list :uri uri
-                                        :version lsp-ltex-plus--document-version)
-                                  :contentChanges
-                                  (vector (list :text (lsp-ltex-plus--document-text)))))))))))
+          (lsp-ltex-plus--send-text))))))
+
+(defun lsp-ltex-plus--send-text ()
+  "Send the current buffer's text to the server now, as `didChange'.
+Whether or not an edit is pending; a pending one is sent with it.
+Return non-nil when sent; nothing is sent when the buffer is not open
+or the server has gone."
+  (when lsp-ltex-plus--change-timer
+    (cancel-timer lsp-ltex-plus--change-timer)
+    (setq lsp-ltex-plus--change-timer nil))
+  (when-let* ((uri lsp-ltex-plus--document-uri)
+              (conn (lsp-ltex-plus--live-connection)))
+    (cl-incf lsp-ltex-plus--document-version)
+    (lsp-ltex-plus--log "didChange %s v%d" (buffer-name) lsp-ltex-plus--document-version)
+    (jsonrpc-notify conn 'textDocument/didChange
+                    (list :textDocument
+                          (list :uri uri
+                                :version lsp-ltex-plus--document-version)
+                          :contentChanges
+                          (vector (list :text (lsp-ltex-plus--document-text)))))
+    t))
 
 (defun lsp-ltex-plus--after-save ()
   "Tell the server the current buffer was saved; on `after-save-hook'.

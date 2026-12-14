@@ -367,6 +367,7 @@ Everything else is called by name, since it is needed rarely:
 | :--- | :--- |
 | `lsp-ltex-plus-add-to-dictionary` | Accepts the word at point into the dictionary without the menu. When both a project and the global dictionary are on offer, it still asks which. Bind it yourself if you want it on a key. |
 | `lsp-ltex-plus-change-language` | Sets `lsp-ltex-plus-language` in this buffer, picked from a menu of the languages LTeX+ supports (or of those in `lsp-ltex-plus-offered-languages`), and has the server check the buffer again in that language. With `C-u`, sets the global value; a buffer with its own value keeps it. Afterwards it runs `lsp-ltex-plus-change-language-functions`, for example to switch the input method with the language. |
+| `lsp-ltex-plus-check-buffer` | Has the server check this buffer again without modifying the text. The server checks a buffer when it is modified, so this is hardly ever needed: use it when LanguageTool refused a check (see [The LanguageTool HTTP Server Rejects a Check](#the-languagetool-http-server-rejects-a-check)). |
 | `lsp-ltex-plus-reload-settings` | Applies a changed setting or a hand-edited word list without restarting anything. |
 | `lsp-ltex-plus-list-dictionary` | Shows the words accepted in this buffer, naming the project file where one applies. |
 | `lsp-ltex-plus-visit-settings-file` | Opens the file holding the dictionary, the enabled rules, the disabled rules or the hidden false positives. When this buffer's project keeps a file for that list, it asks whether to open the project file or the global one. Saving the buffer runs `lsp-ltex-plus-reload-settings`. |
@@ -814,6 +815,8 @@ It keeps appearing until the cause is fixed or you turn `lsp-ltex-plus-mode` off
 
 - **403** — LanguageTool Premium does not accept `lsp-ltex-plus-lt-username` and `lsp-ltex-plus-lt-api-key`. Correct them, or set all three `lsp-ltex-plus-lt-*` settings to `nil` to check with the bundled LanguageTool, then `M-x lsp-ltex-plus-restart-server`.
 - **500** — Premium stops a request it has worked on for 50 s, and explains: "Checking took longer than 50.0 seconds, which is this server's limit". Length alone does not cause it: Premium checked 55,161 characters of ordinary text in 5.1 s, and gave up on 4,849 characters of one sentence repeated. Check that the document's language is right (`M-x lsp-ltex-plus-change-language`, or a [magic comment](https://ltex-plus.github.io/ltex-plus/advanced-usage.html#magic-comments)). A smaller `lsp-ltex-plus-max-request-size` (default 20000 characters) makes each request smaller, so a slow passage costs the underlines of less text; the server never splits a paragraph, so one paragraph that alone takes 50 s still fails.
+
+- **503** — Premium is overloaded, and explains: "There are currently too many parallel requests. Please try again later." One ltex-ls-plus sends one request at a time and waits for its answer, so the parallel requests are not yours. The server checks a buffer when it is modified, so the next edit checks it again. To check it again without modifying the text, run `M-x lsp-ltex-plus-check-buffer`.
 
 ### Server Crashes or Memory Issues
 

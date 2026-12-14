@@ -606,6 +606,49 @@ when the burst ends, not as it was at the first keystroke."
                                  methods)
                      '(textDocument/didChange textDocument/didSave))))))
 
+(ert-deftest ltex-plus-conn-test-check-buffer-sends-unchanged-text ()
+  "`lsp-ltex-plus-check-buffer' sends the text with no edit pending."
+  (ltex-plus-conn-test--with-open-document buffer "Now teh end.\n"
+    (should (lsp-ltex-plus-check-buffer buffer))
+    (ltex-plus-fake-wait-for (lambda () (ltex-plus-fake-received 'textDocument/didChange)))
+    (let ((sent (car (ltex-plus-fake-received 'textDocument/didChange))))
+      (should (= 2 (plist-get (plist-get sent :textDocument) :version)))
+      (should (equal (plist-get (aref (plist-get sent :contentChanges) 0) :text)
+                     "Now teh end.\n")))
+    (should-not (buffer-modified-p buffer))))
+
+(ert-deftest ltex-plus-conn-test-check-buffer-takes-a-pending-edit-along ()
+  "A pending edit goes out with the check, and is not sent a second time."
+  (ltex-plus-conn-test--with-open-document buffer "One.\n"
+    (with-current-buffer buffer
+      (goto-char (point-max))
+      (insert "Two.\n")
+      (lsp-ltex-plus-check-buffer))
+    (ltex-plus-fake-wait-for (lambda () (ltex-plus-fake-received 'textDocument/didChange)))
+    (accept-process-output nil 0.3)
+    (let ((sent (ltex-plus-fake-received 'textDocument/didChange)))
+      (should (= 1 (length sent)))
+      (should (equal (plist-get (aref (plist-get (car sent) :contentChanges) 0) :text)
+                     "One.\nTwo.\n")))))
+
+(ert-deftest ltex-plus-conn-test-check-buffer-in-an-unchecked-buffer ()
+  "In a buffer the package does not check, nothing is sent.
+Called from code, the answer is nil; called interactively, an error."
+  (with-temp-buffer
+    (should-not (lsp-ltex-plus-check-buffer))
+    (should-error (lsp-ltex-plus-check-buffer nil t) :type 'user-error)))
+
+(ert-deftest ltex-plus-conn-test-check-buffer-while-comint-is-busy ()
+  "A buffer whose region function says there is no document sends nothing.
+Sending would replace the document with empty text."
+  (ltex-plus-conn-test--with-open-document buffer "One.\n"
+    (with-current-buffer buffer
+      (setq-local lsp-ltex-plus--document-region-function #'ignore)
+      (should-not (lsp-ltex-plus-check-buffer))
+      (should-error (lsp-ltex-plus-check-buffer nil t) :type 'user-error))
+    (accept-process-output nil 0.3)
+    (should-not (ltex-plus-fake-received 'textDocument/didChange))))
+
 (ert-deftest ltex-plus-conn-test-closing-drops-a-pending-edit ()
   "Killing the buffer inside the delay sends `didClose' and no `didChange'."
   (ltex-plus-conn-test--with-open-document buffer "One.\n"
