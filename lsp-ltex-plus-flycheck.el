@@ -86,19 +86,25 @@ diagnostic that gives no severity, are `info'."
 
 (defun lsp-ltex-plus--flycheck-line-column (point)
   "Return (LINE . COLUMN) for POINT in the current buffer, both 1-based.
-Counted in the widened buffer, which is where flycheck resolves them."
+Counted in the widened buffer, which is where flycheck resolves them,
+and from the line's real start, as `lsp-ltex-plus--flycheck-column'
+explains."
   (save-restriction
     (widen)
     (save-excursion
       (goto-char point)
       (cons (line-number-at-pos)
-            (1+ (- point (line-beginning-position)))))))
+            (1+ (- point (pos-bol)))))))
 
 (defun lsp-ltex-plus--flycheck-column (point)
-  "Return the 1-based column of POINT in the current buffer, in characters."
+  "Return the 1-based column of POINT in the current buffer, in characters.
+Counted from the line's real start, `pos-bol', which is where flycheck
+counts from.  `line-beginning-position' stops at a field boundary, so
+on a comint input line it would count from after the prompt, and every
+underline would land the prompt's width to the left of its word."
   (save-excursion
     (goto-char point)
-    (1+ (- point (line-beginning-position)))))
+    (1+ (- point (pos-bol)))))
 
 (defun lsp-ltex-plus--flycheck-error (diagnostic &optional buffer place)
   "Return the flycheck error for the protocol DIAGNOSTIC in BUFFER.

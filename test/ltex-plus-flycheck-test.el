@@ -52,6 +52,17 @@ every error a few lines off."
     (narrow-to-region 18 (point-max))
     (should (equal '(2 . 8) (lsp-ltex-plus--flycheck-line-column 25)))))
 
+(ert-deftest ltex-plus-flycheck-test-a-column-counts-the-prompt ()
+  "A column on a comint input line counts the prompt before the input.
+The prompt is a field of its own, where `line-beginning-position'
+stops; flycheck counts from the line's real start, so a column counted
+from the field would put the underline on the prompt."
+  (with-temp-buffer
+    (insert (propertize "Pi> " 'field 'output) "Yes teh\n")
+    (should (equal '(1 . 5) (lsp-ltex-plus--flycheck-line-column 5)))
+    (should (= 5 (lsp-ltex-plus--flycheck-column 5)))
+    (should (= 9 (lsp-ltex-plus--flycheck-column 9)))))
+
 (ert-deftest ltex-plus-flycheck-test-an-error-spans-the-right-text ()
   "The flycheck error carries the server's range as an exact region.
 Start and end line and column are what flycheck highlights exactly, in
