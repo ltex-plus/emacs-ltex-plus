@@ -369,6 +369,7 @@ Everything else is called by name, since it is needed rarely:
 | `lsp-ltex-plus-change-language` | Sets `lsp-ltex-plus-language` in this buffer, picked from a menu of the languages LTeX+ supports (or of those in `lsp-ltex-plus-offered-languages`), and has the server check the buffer again in that language. With `C-u`, sets the global value; a buffer with its own value keeps it. Afterwards it runs `lsp-ltex-plus-change-language-functions`, for example to switch the input method with the language. |
 | `lsp-ltex-plus-reload-settings` | Applies a changed setting or a hand-edited word list without restarting anything. |
 | `lsp-ltex-plus-list-dictionary` | Shows the words accepted in this buffer, naming the project file where one applies. |
+| `lsp-ltex-plus-visit-settings-file` | Opens the file holding the dictionary, the enabled rules, the disabled rules or the hidden false positives. When this buffer's project keeps a file for that list, it asks whether to open the project file or the global one. Saving the buffer runs `lsp-ltex-plus-reload-settings`. |
 | `lsp-ltex-plus-restart-server` | Restarts the server, for a setting it reads only when it starts. |
 | `lsp-ltex-plus-shutdown-server` | Stops the server and switches the mode off wherever it was on. |
 
@@ -577,7 +578,7 @@ The on-disk files use the same Lisp representation — open `~/.emacs.d/lsp-ltex
 (:en-US ["Alberti" "elisp" "plist"] :it ["Caravaggio"])
 ```
 
-Hand-editing the file is supported; afterwards run `M-x lsp-ltex-plus-reload-settings` (see [Inspecting and editing](#inspecting-and-editing)) or restart Emacs to pick up the change.
+Hand-editing the file is supported. Open it with `M-x lsp-ltex-plus-visit-settings-file`, and saving it runs `M-x lsp-ltex-plus-reload-settings`; open it any other way, and run the reload command yourself after saving or restart Emacs to pick up the change (see [Inspecting and editing](#inspecting-and-editing)).
 
 #### What each one is for
 
@@ -630,6 +631,7 @@ Two are qualified, for safety. `lsp-ltex-plus-lt-server-uri` names the host ever
 
 - `M-x lsp-ltex-plus-list-dictionary` — prints the words in force for the current buffer: the global list (the union of `:custom` and the file contents) with this project's dictionary folded in where it keeps one, naming the project file so an unexpected word can be traced to its source.
 - `M-x lsp-ltex-plus-reload-settings` — the one command for making a configuration change take effect. It re-reads all four files and tells the running server the configuration changed, so it fetches its settings again on the next check; your `:custom` values are merged in when the server asks, so they need no reload of their own. Convenient for bulk edits: open any of the four files under `~/.emacs.d/lsp-ltex-plus/` in a buffer, edit entries across one or more languages, save, then run this command. Also the right command to run after changing an `lsp-ltex-plus-*` defcustom in a live session — it pushes the new value to the server without an Emacs restart. Settings the server reads only when it starts (marked **R** above) need `M-x lsp-ltex-plus-restart-server` instead.
+- `M-x lsp-ltex-plus-visit-settings-file` — opens one of the four files, or a project's own file for the same list, which it asks about only when this buffer's project keeps one. Saving the buffer runs the reload command above. When an action adds an entry to a file open in a buffer with no unsaved edits, the buffer is reverted to show it; a buffer with unsaved edits is left alone and a message says so, since saving it would remove the entry.
 - The four files are plain Emacs plists. After hand-editing, either run the reload command above or restart Emacs to pick up the change.
 
 #### Pro tip: per-file overrides with magic comments

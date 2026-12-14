@@ -1,5 +1,14 @@
 # Change Log
 
+## [Unreleased]
+
+### Added
+- **`M-x lsp-ltex-plus-visit-settings-file`** opens the file holding the dictionary, the enabled rules, the disabled rules or the hidden false positives, picked from a menu. When the current buffer's project keeps a file for that list, it also asks whether to open the project file or the global one. Saving the buffer runs `lsp-ltex-plus-reload-settings`, so the server checks against the edited list from its next check on.
+
+### Changed
+- **An action that writes a list file reverts a buffer visiting that file.** A buffer with no unsaved edits is reverted, so it shows the added entry. A buffer with unsaved edits is left alone, and a message says so, since saving it would remove the entry.
+- **A list file holding only whitespace and comments is read as an empty list.** It used to give the message "Failed to read".
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

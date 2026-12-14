@@ -133,6 +133,63 @@ starts, such as the executable or the Java to run it with; those need
       (message "[lsp-ltex-plus] Settings reloaded and pushed to the server.")
     (message "[lsp-ltex-plus] Settings reloaded; no server is running.")))
 
+;;;###autoload
+(defun lsp-ltex-plus-visit-settings-file (file)
+  "Open FILE, a file holding one of the four lists, for editing.
+
+Interactively, ask which list: the dictionary, the enabled rules, the
+disabled rules or the hidden false positives.  When the current
+buffer\='s project keeps a file for that list (see the
+`lsp-ltex-plus-*-project-file\=' settings), also ask whether to open the
+project file or the global one; otherwise open the global one.
+
+Saving the opened buffer runs `lsp-ltex-plus-reload-settings\=', so the
+server checks against the edited list from its next check on.  When a
+code action adds an entry to a file open in a buffer with no unsaved
+edits, the buffer is reverted to show it."
+  (interactive (list (lsp-ltex-plus--read-settings-file)))
+  (make-directory (file-name-directory file) t)
+  (find-file file)
+  (add-hook 'after-save-hook #'lsp-ltex-plus--reload-after-save nil t))
+
+(defun lsp-ltex-plus--read-settings-file ()
+  "Ask which list to open, and where, and return the file\='s path.
+The second question is asked only when the current buffer\='s project
+keeps a file for the chosen list."
+  (let* ((kinds (mapcar (lambda (entry)
+                          (cons (string-replace "-" " " (symbol-name (car entry)))
+                                (car entry)))
+                        lsp-ltex-plus--setting-kinds))
+         (kind (cdr (assoc (completing-read
+                            (format-prompt "List to open" (caar kinds))
+                            kinds nil t nil nil (caar kinds))
+                           kinds)))
+         (global (symbol-value (lsp-ltex-plus--kind-get kind :global-file)))
+         (project (lsp-ltex-plus--project-file-for kind)))
+    (if (not project)
+        global
+      (let* ((places `(("project" . ,project) ("global" . ,global)))
+             (completion-extra-properties
+              (list :annotation-function
+                    (lambda (place)
+                      (concat "  " (abbreviate-file-name
+                                    (cdr (assoc place places))))))))
+        (cdr (assoc (completing-read
+                     (format-prompt "Open the project file or the global one"
+                                    "project")
+                     places nil t nil nil "project")
+                    places))))))
+
+(defun lsp-ltex-plus--reload-after-save ()
+  "Run `lsp-ltex-plus-reload-settings\=' after a list file was saved.
+Added to `after-save-hook\=' in the buffer
+`lsp-ltex-plus-visit-settings-file\=' opened."
+  (lsp-ltex-plus-reload-settings))
+
+;; Keep the hook when the buffer's major mode is set again, as
+;; `revert-buffer' does unless asked to preserve modes.
+(put 'lsp-ltex-plus--reload-after-save 'permanent-local-hook t)
+
 ;;;; -- Language ---------------------------------------------------------------
 
 (defcustom lsp-ltex-plus-change-language-functions nil

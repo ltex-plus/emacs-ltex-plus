@@ -856,26 +856,48 @@ Set it like `lsp-ltex-plus-dictionary-file\='."
   :group 'lsp-ltex-plus)
 
 (defun lsp-ltex-plus--load-plist (file-path)
-  "Load a plist from FILE-PATH.  Return nil if it doesn't exist or fails."
+  "Load a plist from FILE-PATH.  Return nil if it doesn't exist or fails.
+A file holding only whitespace and comments, such as one created empty
+by `lsp-ltex-plus-visit-settings-file\=', holds the empty plist."
   (lsp-ltex-plus--log "Loading plist from %s" file-path)
   (if (not (file-exists-p file-path))
       (progn (lsp-ltex-plus--log "File not found: %s" file-path) nil)
     (condition-case err
         (with-temp-buffer
           (insert-file-contents file-path)
-          (read (current-buffer)))
+          (with-syntax-table emacs-lisp-mode-syntax-table
+            (forward-comment (buffer-size)))
+          (unless (eobp)
+            (read (current-buffer))))
       (error
        (message "[lsp-ltex-plus] Failed to read %s: %S" file-path err)
        nil))))
 
 (defun lsp-ltex-plus--save-plist (plist file-path)
-  "Save PLIST to FILE-PATH."
+  "Save PLIST to FILE-PATH, then revert a buffer visiting FILE-PATH.
+See `lsp-ltex-plus--revert-visiting-buffer'."
   (lsp-ltex-plus--log "Saving plist to %s" file-path)
   (make-directory (file-name-directory file-path) t)
   (with-temp-file file-path
     (let ((print-length nil)
           (print-level nil))
-      (prin1 plist (current-buffer)))))
+      (prin1 plist (current-buffer))))
+  (lsp-ltex-plus--revert-visiting-buffer file-path))
+
+(defun lsp-ltex-plus--revert-visiting-buffer (file-path)
+  "Revert the buffer visiting FILE-PATH, if it has no unsaved edits.
+A code action has just written FILE-PATH, so the buffer shows the text
+from before.  A buffer with unsaved edits is not reverted, since that
+would discard them; the user is told instead, because saving that
+buffer would remove what the code action wrote."
+  (when-let* ((buffer (find-buffer-visiting file-path)))
+    (with-current-buffer buffer
+      (if (buffer-modified-p)
+          (message "[lsp-ltex-plus] %s changed on disk; buffer %s has \
+unsaved edits and was not reverted"
+                   (abbreviate-file-name file-path) (buffer-name))
+        (lsp-ltex-plus--log "Reverting %s" (buffer-name))
+        (revert-buffer t t t)))))
 
 ;; TODO(2027-05): Remove `lsp-ltex-plus--migrate-extensionless-file'
 ;; and its caller in `lsp-ltex-plus--setup' once existing installs
