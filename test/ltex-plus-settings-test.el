@@ -287,13 +287,14 @@ Renaming would silently discard whichever file lost."
 (ert-deftest ltex-plus-settings-test-reload-tells-the-server ()
   "With a server running, the reload pushes the configuration again.
 The push is what makes the server pull its settings afresh, so the
-edited file reaches the next check."
+edited file reaches the next check, and the message says it was sent."
   (ltex-plus-fake-with-connection
     (ltex-plus-fake-ready-connection)
     (ltex-plus-fake-wait-for
      (lambda () (ltex-plus-fake-received 'workspace/didChangeConfiguration)))
     (let ((inhibit-message t))
-      (lsp-ltex-plus-reload-settings))
+      (should (string-match-p "pushed to the server"
+                              (lsp-ltex-plus-reload-settings))))
     (ltex-plus-fake-wait-for
      (lambda () (= 2 (length (ltex-plus-fake-received 'workspace/didChangeConfiguration)))))))
 

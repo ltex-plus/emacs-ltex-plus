@@ -10,6 +10,9 @@
 - **An action that writes a list file reverts a buffer visiting that file.** A buffer with no unsaved edits is reverted, so it shows the added entry. A buffer with unsaved edits is left alone, and a message says so, since saving it would remove the entry.
 - **A list file holding only whitespace and comments is read as an empty list.** It used to give the message "Failed to read".
 
+### Fixed
+- **`lsp-ltex-plus-reload-settings` said "no server is running" while one was.** The push was sent; only the message was wrong. Since 1.0.0.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

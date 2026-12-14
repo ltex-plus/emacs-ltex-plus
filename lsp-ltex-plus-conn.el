@@ -1055,14 +1055,16 @@ is all one push can carry: it names no document, so no project's
 `.dir-locals.el' can apply.  It is what the server checks a document
 against until its first pull, and it is what tells the server to pull
 again after a setting changed; the per-document values come back in
-the reply to that pull."
+the reply to that pull.  Return non-nil when the push was sent."
   (when-let* ((conn (or conn (lsp-ltex-plus--live-connection))))
     (when (jsonrpc-running-p conn)
       (lsp-ltex-plus--log "Pushing configuration")
-    (jsonrpc-notify conn 'workspace/didChangeConfiguration
-                    (list :settings
-                          (list :ltex (with-temp-buffer
-                                        (lsp-ltex-plus--settings-object))))))))
+      (jsonrpc-notify conn 'workspace/didChangeConfiguration
+                      (list :settings
+                            (list :ltex (with-temp-buffer
+                                          (lsp-ltex-plus--settings-object)))))
+      ;; `jsonrpc-notify' returns nil, so it cannot be the answer.
+      t)))
 
 (add-hook 'lsp-ltex-plus--after-initialize-functions #'lsp-ltex-plus--push-configuration)
 
