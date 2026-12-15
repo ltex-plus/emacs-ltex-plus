@@ -100,10 +100,13 @@ this removes only what `lsp-ltex-plus--comint-setup' added."
     (remove-hook 'comint-input-filter-functions #'lsp-ltex-plus--comint-on-submit t)))
 
 (defun lsp-ltex-plus--comint-buffer-p ()
-  "Return non-nil if the current buffer is a comint buffer with a live process."
+  "Return non-nil if the current buffer is a comint buffer.
+A live process is not required: shell-maker, and so agent-shell, turns
+on its major mode before it starts the process, and the dispatcher runs
+in between.  Without a process the input region is empty, see
+`lsp-ltex-plus--comint-input-start'."
   (and (not buffer-file-name)
        (derived-mode-p 'comint-mode)
-       (get-buffer-process (current-buffer))
        t))
 
 ;; A major-mode change discards the buffer-local hook and region function

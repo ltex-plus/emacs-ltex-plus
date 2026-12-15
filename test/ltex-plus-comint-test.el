@@ -137,6 +137,41 @@ mark, so without this the reply would be checked as if typed."
     (ltex-plus-fake-wait-for
      (lambda () (null (buffer-local-value 'lsp-ltex-plus--diagnostics buffer))))))
 
+;;;; -- Before the process -------------------------------------------------------
+
+(ert-deftest ltex-plus-comint-test-the-mode-before-the-process-checks-only-input ()
+  "A comint buffer whose process starts after the mode is on checks its input only.
+shell-maker, and so agent-shell, turns on its major mode, which runs the
+dispatcher, before it starts the process.  The buffer must still get
+the input region, or the whole transcript becomes the document."
+  (ltex-plus-fake-with-connection
+    (let* ((buffer (generate-new-buffer "*ltex-plus-comint-test-late*"))
+           (inhibit-message t)
+           (lsp-ltex-plus-idle-delay 0.1)
+           process)
+      (unwind-protect
+          (progn
+            (with-current-buffer buffer
+              (comint-mode)
+              (lsp-ltex-plus-mode 1)
+              (should lsp-ltex-plus--comint-active))
+            (ltex-plus-fake-wait-for
+             (lambda () (ltex-plus-fake-received 'textDocument/didOpen)))
+            (should (equal (ltex-plus-comint-test--last-text 'textDocument/didOpen) ""))
+            (with-current-buffer buffer
+              (setq process (make-pipe-process :name "ltex-plus-comint-test"
+                                               :buffer buffer :noquery t))
+              (insert "previous output\n" "shell> ")
+              (set-marker (process-mark process) (point))
+              (insert "He go to school."))
+            (ltex-plus-fake-wait-for
+             (lambda ()
+               (equal (ltex-plus-comint-test--last-text 'textDocument/didChange)
+                      "He go to school."))))
+        (when process (delete-process process))
+        (with-current-buffer buffer (set-buffer-modified-p nil))
+        (kill-buffer buffer)))))
+
 ;;;; -- Turning it off -----------------------------------------------------------
 
 (ert-deftest ltex-plus-comint-test-disabling-detaches-the-region ()
