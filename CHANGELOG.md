@@ -1,5 +1,10 @@
 # Change Log
 
+## [1.5.2] - 2026-12-16
+
+### Fixed
+- **In an agent-shell buffer, the whole transcript was checked, not only the input after the prompt.** shell-maker, and so agent-shell, turns on its major mode before it starts the process, and the package turns `lsp-ltex-plus-mode` on in between. The package counted a buffer as a comint buffer only when it had a live process, so it did not set up the input region, and the agent's replies were checked and underlined too. A buffer in a mode derived from `comint-mode` now counts as one with or without a process; until the process starts, its input region is empty. Since 1.0.0.
+
 ## [1.5.1] - 2026-12-14
 
 ### Fixed
