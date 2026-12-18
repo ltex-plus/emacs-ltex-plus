@@ -290,6 +290,53 @@ keeps a dictionary of its own, since the two are merged."
     (let ((buffer (ltex-plus-live-open (ltex-plus-live-write "doc.md" text inside))))
       (should-not (ltex-plus-live-flagged-p word buffer)))))
 
+;;;; -- Text inside formulas ----------------------------------------------------
+
+(defconst ltex-plus-live-test--labels-floor "19.0.1"
+  "Oldest `ltex-ls-plus' that reads `ltex.labels.disabledRules'.
+Release 19.0.0 does not read it.  Only the numeric part of a version is
+compared, so a nightly build 19.0.1-alpha.N counts as 19.0.1 even when
+it was built before ltex-plus/ltex-ls-plus#243, and the test fails on
+it.  CI installs releases only.")
+
+(ltex-plus-live-deftest ltex-plus-live-test-labels-disabled-rules-reach-the-server
+    "`lsp-ltex-plus-labels-disabled-rules' decides the rules inside a formula.
+With the setting nil, the server applies its default, which leaves out
+UPPERCASE_SENTENCE_START, so `\\text{lower case}' in LaTeX math is not
+flagged.  A project that sets (:en-US []) in its `.dir-locals.el'
+replaces that default for English, and the same text is flagged.
+Skipped on a server older than `ltex-plus-live-test--labels-floor'."
+  (skip-unless (or (ltex-plus-live-version-at-least-p
+                    (ltex-plus-live-server-version)
+                    ltex-plus-live-test--labels-floor)
+                   (ert-skip (format "ltex.labels.disabledRules needs ltex-ls-plus %s"
+                                     ltex-plus-live-test--labels-floor))))
+  (ltex-plus-live-test--setup)
+  (let* ((inside (file-name-as-directory
+                  (expand-file-name "labels" (ltex-plus-live-root))))
+         (outside (file-name-as-directory
+                   (expand-file-name "labels-default" (ltex-plus-live-root))))
+         (text "The value $f_\\text{lower case}$ is small.\n")
+         ;; Visiting a .tex file in batch runs `latexenc' coding
+         ;; detection, which fails; the text is ASCII.
+         (auto-coding-functions nil))
+    (ltex-plus-live-write
+     ".dir-locals.el"
+     "((nil . ((lsp-ltex-plus-labels-disabled-rules . (:en-US [])))))"
+     inside)
+    (let ((in-project (ltex-plus-live-open
+                       (ltex-plus-live-write "formula.tex" text inside)))
+          (by-default (ltex-plus-live-open
+                       (ltex-plus-live-write "formula.tex" text outside)))
+          (codes (lambda (buffer)
+                   (mapcar (lambda (diagnostic) (plist-get diagnostic :code))
+                           (ltex-plus-live-diagnostics buffer)))))
+      (should (equal (buffer-local-value 'lsp-ltex-plus-labels-disabled-rules
+                                         in-project)
+                     '(:en-US [])))
+      (should (member "UPPERCASE_SENTENCE_START" (funcall codes in-project)))
+      (should-not (member "UPPERCASE_SENTENCE_START" (funcall codes by-default))))))
+
 ;;;; -- The reload command ------------------------------------------------------
 
 (ltex-plus-live-deftest ltex-plus-live-test-reload-reaches-the-server
