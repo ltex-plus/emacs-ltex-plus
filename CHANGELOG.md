@@ -5,6 +5,9 @@
 ### Added
 - **`lsp-ltex-plus-labels-disabled-rules`** (default nil), sent as `ltex.labels.disabledRules`. Lists, per language and in the format of `lsp-ltex-plus-disabled-rules`, the rules not applied to the text inside formulas, such as `\text{…}` in LaTeX math. For a language it does not list, the rules not applied are `UPPERCASE_SENTENCE_START`, as a piece of a formula needs no capital, and the LanguageTool Premium rules `QB_NEW_*` and `AI_*`, which rewrite a piece such as `akk,max` as if it were prose. nil is sent as `{}`, which keeps this default for every language. Unlike `lsp-ltex-plus-disabled-rules`, it has no list file: nothing adds a rule to it while you work, so it is set in `init.el` or `.dir-locals.el`. Needs a ltex-ls-plus with [ltex-ls-plus#243](https://github.com/ltex-plus/ltex-ls-plus/pull/243), not yet released; an older server ignores it.
 
+### Changed
+- **The docstring of `lsp-ltex-plus-disabled-rules` and the README say that a rule ID can contain `*`.** With [ltex-ls-plus#242](https://github.com/ltex-plus/ltex-ls-plus/pull/242), not yet released, `*` stands for any run of characters, and an entry with `*` is applied after the check. The client sends the entries unchanged, so no code changed.
+
 ## [1.5.2] - 2026-12-16
 
 ### Fixed

@@ -332,7 +332,18 @@ the language code and the value is a vector of rule IDs."
   "Lists of rules that should be disabled (if enabled by default).
 This setting is language-specific, so use an object of the format
 \\='(:en-US [\"RULE1\" \"RULE2\"] :de-DE [\"RULE1\" ...]) where the key is
-the language code and the value is a vector of rule IDs."
+the language code and the value is a vector of rule IDs.
+
+A rule ID can contain `*', which stands for any run of characters:
+\"QB_NEW_*_PUNCTUATION_*\" disables every rule whose ID starts with
+\"QB_NEW_\" and contains \"_PUNCTUATION_\" after that.  LanguageTool
+Premium names its rules after the problem they report
+\(\"QB_NEW_DE_OTHER_ERROR_IDS_MISSING_PUNCTUATION_COMMA\"), so a kind of
+finding can only be disabled this way.  LanguageTool takes rule IDs
+only, so an entry with `*' is applied after the check: a rule it matches
+still runs, and a finding of that rule can still hide an overlapping
+finding of another rule.  To disable a rule before the check, list its
+exact ID."
   :type 'plist
   :group 'lsp-ltex-plus)
 
