@@ -204,6 +204,7 @@ silently do nothing would say it works."
             lsp-ltex-plus-dictionary
             lsp-ltex-plus-enabled-rules
             lsp-ltex-plus-disabled-rules
+            lsp-ltex-plus-labels-disabled-rules
             lsp-ltex-plus-hidden-false-positives
             lsp-ltex-plus-check-frequency
             lsp-ltex-plus-idle-delay

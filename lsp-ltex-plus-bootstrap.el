@@ -415,6 +415,7 @@ for the same reason."
     (lsp-ltex-plus-dictionary                          . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-enabled-rules                       . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-disabled-rules                      . lsp-ltex-plus--language-plist-p)
+    (lsp-ltex-plus-labels-disabled-rules               . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-hidden-false-positives              . lsp-ltex-plus--language-plist-p)
     (lsp-ltex-plus-bibtex-fields                       . lsp-ltex-plus--symbol-keyed-alist-p)
     (lsp-ltex-plus-latex-commands                      . lsp-ltex-plus--symbol-keyed-alist-p)

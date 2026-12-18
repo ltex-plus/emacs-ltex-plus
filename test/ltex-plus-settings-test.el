@@ -620,7 +620,8 @@ Its didOpen never goes out, and its mode line does not claim a check."
   '("additionalRules.enablePickyRules" "additionalRules.languageModel"
     "additionalRules.motherTongue" "bibtex.fields" "checkFrequency"
     "clearDiagnosticsWhenClosingFile" "completionEnabled" "diagnosticSeverity"
-    "dollarMath" "enabled" "languageToolHttpServerOfflineFallback"
+    "dollarMath" "enabled" "labels.disabledRules"
+    "languageToolHttpServerOfflineFallback"
     "languageToolHttpServerTimeoutSeconds" "languageToolHttpServerUri"
     "languageToolOrg.apiKey"
     "languageToolOrg.username" "language" "latex.commands"
@@ -631,12 +632,14 @@ Its didOpen never goes out, and its mode line does not claim a check."
 Each is one the server's own settings parser reads; a key added to the
 object without being added here is one nobody checked against the
 server.  The four language-keyed lists are deliberately absent: they
-travel over the server's own request.")
+travel over the server's own request.  `labels.disabledRules' is keyed
+by language too, but the server reads it from these settings.")
 
 (defun ltex-plus-settings-test--keys (object)
   "Return the dotted leaf paths of the nested settings OBJECT, sorted.
-The four language-keyed lists are leaves: their plists are keyed by
-language, not by setting, and look nested only by accident."
+The language-keyed lists, `labels.disabledRules' among them, are
+leaves: their plists are keyed by language, not by setting, and look
+nested only by accident."
   (let (keys)
     (cl-labels ((walk (prefix plist)
                   (while plist
@@ -701,6 +704,22 @@ boolean.  Serialized as `jsonrpc' serializes a message."
   (let ((lsp-ltex-plus-dollar-math nil))
     (should (hash-table-p (plist-get (lsp-ltex-plus--settings-object)
                                      :dollarMath)))))
+
+(ert-deftest ltex-plus-settings-test-labels-disabled-rules-are-keyed-by-language ()
+  "A plist goes out as an object keyed by language, and unset as {}.
+An empty object lists no language, so the server keeps its default for
+every language; an empty vector applies no extra rule in that language."
+  (ltex-plus-test-reset)
+  (let ((lsp-ltex-plus-labels-disabled-rules '(:en-US ["QB_NEW_*"] :de-DE [])))
+    (should (equal (json-serialize
+                    (plist-get (lsp-ltex-plus--settings-object) :labels)
+                    :false-object :json-false :null-object nil)
+                   "{\"disabledRules\":{\"en-US\":[\"QB_NEW_*\"],\"de-DE\":[]}}")))
+  (let ((lsp-ltex-plus-labels-disabled-rules nil))
+    (should (equal (json-serialize
+                    (plist-get (lsp-ltex-plus--settings-object) :labels)
+                    :false-object :json-false :null-object nil)
+                   "{\"disabledRules\":{}}"))))
 
 (ert-deftest ltex-plus-settings-test-preferred-variants-are-sent-as-an-array ()
   "The list goes out as a JSON array, and unset as []."

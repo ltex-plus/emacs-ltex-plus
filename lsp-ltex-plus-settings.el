@@ -336,6 +336,33 @@ the language code and the value is a vector of rule IDs."
   :type 'plist
   :group 'lsp-ltex-plus)
 
+(defcustom lsp-ltex-plus-labels-disabled-rules nil
+  "Lists of rules not applied to the text inside formulas.
+These rules are not applied in addition to `lsp-ltex-plus-disabled-rules'.
+The text inside formulas is, for example, `\\text{...}' in LaTeX math.
+
+The text inside a formula is checked in the same request, after the
+rest of the text, and its findings are reported at their position in
+the formula.  Spelling is always checked there, except for the rules
+that ask for a capital or a small letter.
+
+This setting is language-specific, so use a plist of the form
+\\='(:en-US [\"RULE1\" \"RULE2\"] :de-DE [\"RULE1\" ...]) where the key is
+the language code and the value is a vector of rule IDs, which can
+contain `*' as in `lsp-ltex-plus-disabled-rules'.
+
+For a language it does not list, the rules not applied are
+UPPERCASE_SENTENCE_START, as a piece of a formula needs no capital, and
+the LanguageTool Premium rules QB_NEW_* and AI_*, which rewrite a piece
+such as `akk,max' as if it were prose.  A list for a language replaces
+this default for that language: \\='(:de-DE []) applies no extra rule to
+the text inside formulas in German.
+
+Sent as `ltex.labels.disabledRules'.  Needs a ltex-ls-plus with
+ltex-ls-plus#243; an older server ignores it."
+  :type 'plist
+  :group 'lsp-ltex-plus)
+
 (defcustom lsp-ltex-plus-hidden-false-positives nil
   "False-positive diagnostics that should be hidden from reports.
 This setting is language-specific, so use a plist of the form
@@ -1352,10 +1379,13 @@ Only what the server reads is here (checked against its source, 19.0.1).
 The four language-keyed lists are absent: once the client has advertised
 the custom capability the server takes them from
 `ltex/workspaceSpecificConfiguration' alone, see
-`lsp-ltex-plus--workspace-specific-entry'.  The executable's path, the
-Java path and heap sizes, and the trace level are the client's own
-business -- the launcher and the `initialize' request see them -- and
-the server would drop them unread."
+`lsp-ltex-plus--workspace-specific-entry'.  `labels.disabledRules' is
+keyed by language too, and it is here: the server reads it from these
+settings even with the custom capability, and
+`ltex/workspaceSpecificConfiguration' carries only the four lists.  The
+executable's path, the Java path and heap sizes, and the trace level are
+the client's own business -- the launcher and the `initialize' request
+see them -- and the server would drop them unread."
   ;; `enabled' is the server's own filter: it silently skips a document
   ;; whose language id is not in the set, and its default set holds no
   ;; programming language.  Which buffers are checked is decided on this
@@ -1370,6 +1400,11 @@ the server would drop them unread."
         :latex (list :commands (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-commands)
                      :environments (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-latex-environments))
         :markdown (list :nodes (lsp-ltex-plus--obj-or-empty lsp-ltex-plus-markdown-nodes))
+        ;; Read from ltex-ls-plus PR #243 on; an older server ignores it.
+        ;; nil goes out as {}, which lists no language and so keeps the
+        ;; server's default for every language.
+        :labels (list :disabledRules (lsp-ltex-plus--obj-or-empty
+                                      lsp-ltex-plus-labels-disabled-rules))
         :dollarMath (lsp-ltex-plus--bool-alist lsp-ltex-plus-dollar-math)
         :additionalRules (list :enablePickyRules (lsp-ltex-plus--bool
                                                   lsp-ltex-plus-additional-rules-enable-picky-rules)
