@@ -12,8 +12,10 @@
 #     archive index; both are cached afterwards)
 #
 # What it does:
-#   1. Clones purcell/package-lint into /tmp/package-lint if not present
-#      (no system-wide install required).
+#   1. Clones purcell/package-lint into /tmp/package-lint if
+#      package-lint.el is not there (no system-wide install required).
+#      A directory holding only the clone's subdirectories, without
+#      package-lint.el, was found there on 2026-12-18; it is cloned again.
 #   2. Initialises the MELPA package archive so package-lint can verify
 #      that declared `Package-Requires' dependencies actually exist.
 #      Without this, package-lint emits a spurious "Package <name> is
@@ -31,8 +33,9 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 
 PACKAGE_LINT_DIR="/tmp/package-lint"
 
-if [[ ! -d "${PACKAGE_LINT_DIR}" ]]; then
+if [[ ! -f "${PACKAGE_LINT_DIR}/package-lint.el" ]]; then
   echo "Cloning package-lint into ${PACKAGE_LINT_DIR}..."
+  rm -rf "${PACKAGE_LINT_DIR}"
   git clone --depth 1 https://github.com/purcell/package-lint "${PACKAGE_LINT_DIR}"
 fi
 
