@@ -418,6 +418,7 @@ While enabled, a file-less buffer whose major mode is in the enabled set is chec
 A few details worth knowing:
 
 - **Activation rules are the same as for files.** The buffer's major mode must be in the enabled set, and the programming-language gate still applies. Because `*scratch*` uses `lisp-interaction-mode` (a programming mode), it is auto-checked only when `lsp-ltex-plus-check-programming-languages` is *also* enabled — but an explicit `M-x lsp-ltex-plus-mode` in `*scratch*` always works regardless.
+- **Internal buffers are not checked automatically.** Emacs starts the name of an internal buffer with a space, e.g. the buffer in which `pdf-tools` shows the preview of an annotation. An explicit `M-x lsp-ltex-plus-mode` in such a buffer works.
 - **Saving to a file is seamless.** If you later save a checked file-less buffer to a real path (e.g. `C-x C-w`), it is closed under its temporary identity and re-checked as a normal file, whether or not the new name changes its major mode.
 
 ### Checking comint input (shells, REPLs, agent shells)

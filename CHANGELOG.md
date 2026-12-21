@@ -7,6 +7,7 @@
 
 ### Changed
 - **The docstring of `lsp-ltex-plus-disabled-rules` and the README say that a rule ID can contain `*`.** With [ltex-ls-plus#242](https://github.com/ltex-plus/ltex-ls-plus/pull/242), not yet released, `*` stands for any run of characters, and an entry with `*` is applied after the check. The client sends the entries unchanged, so no code changed.
+- **A file-less buffer whose name starts with a space is not checked automatically.** Emacs starts the name of an internal buffer with a space, e.g. the buffer in which `pdf-tools` shows the preview of an annotation. The mode was turned on in such a buffer when its major mode was in the enabled set. An explicit `M-x lsp-ltex-plus-mode` in it works, and a buffer visiting a file is checked whatever its name.
 
 ## [1.5.2] - 2026-12-16
 

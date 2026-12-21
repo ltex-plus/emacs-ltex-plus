@@ -201,14 +201,15 @@ lazily on the first call that reaches `lsp-ltex-plus-mode'.
 
 Buffers without a file name are activated only when
 `lsp-ltex-plus-check-fileless-buffers' says so, which it does by
-default; set it to nil to filter out transient buffers created by other
-modes (e.g., markdown-mode's syntax-highlighting helpers that spawn
-buffers in `python-ts-mode').  The variable lives in the lazily-loaded
-full package, so it is read with `bound-and-true-p' to avoid forcing
-that load from the dispatcher."
+default, and their name does not start with a space.  Emacs starts the
+name of an internal buffer with a space, e.g. the buffer in which
+pdf-tools shows the preview of an annotation.  The variable lives in the
+lazily-loaded full package, so it is read with `bound-and-true-p' to
+avoid forcing that load from the dispatcher."
   (when (and (memq major-mode lsp-ltex-plus--enabled-modes)
              (or (buffer-file-name)
-                 (bound-and-true-p lsp-ltex-plus-check-fileless-buffers)))
+                 (and (bound-and-true-p lsp-ltex-plus-check-fileless-buffers)
+                      (not (string-prefix-p " " (buffer-name))))))
     (lsp-ltex-plus-mode 1)))
 
 ;;;###autoload

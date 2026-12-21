@@ -670,6 +670,10 @@ mode are opened on the server under an identity the client invents;
 nothing is written to disk, and the one server of the session checks
 them like any file.
 
+A file-less buffer whose name starts with a space, which is how Emacs
+names internal buffers, is not checked automatically; an explicit
+\\[lsp-ltex-plus-mode] in it works.
+
 This is orthogonal to `lsp-ltex-plus-check-programming-languages': a
 file-less buffer in a programming mode (such as *scratch*, which uses
 `lisp-interaction-mode') is still auto-activated only when programming

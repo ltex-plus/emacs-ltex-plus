@@ -141,13 +141,19 @@ The list is copied before `:exclude' runs; without that, one call with
 
 (defun ltex-plus-bootstrap-test--activations (mode &rest body-settings)
   "Return the modes `lsp-ltex-plus--maybe-activate' would turn the client on in.
-Runs the dispatcher in a temp buffer whose `major-mode' is MODE, with
-`lsp-ltex-plus-mode' stubbed out so nothing is started.  BODY-SETTINGS
-are extra (SYMBOL VALUE) bindings in force during the call."
-  (let ((called nil))
+Runs the dispatcher in a buffer whose `major-mode' is MODE, with
+`lsp-ltex-plus-mode' stubbed out so nothing is started.  The buffer is
+renamed, since the dispatcher skips the name of a temp buffer, which
+starts with a space.  BODY-SETTINGS are extra (SYMBOL VALUE) bindings in
+force during the call; `buffer-file-name' and the symbol `:name', the
+name of the buffer, can be among them."
+  (let ((called nil)
+        (name (or (cadr (assq :name body-settings)) "ltex-plus-dispatched"))
+        (body-settings (assq-delete-all :name (copy-sequence body-settings))))
     (cl-letf (((symbol-function 'lsp-ltex-plus-mode)
                (lambda (&rest _) (setq called t))))
       (with-temp-buffer
+        (rename-buffer name t)
         (setq major-mode mode)
         (cl-progv (mapcar #'car body-settings) (mapcar #'cadr body-settings)
           (lsp-ltex-plus--maybe-activate))))
@@ -181,6 +187,22 @@ than forcing that load; both answers must still be honoured."
              'text-mode '(lsp-ltex-plus-check-fileless-buffers t)))
     (should-not (ltex-plus-bootstrap-test--activations
                  'text-mode '(lsp-ltex-plus-check-fileless-buffers nil)))))
+
+(ert-deftest ltex-plus-bootstrap-test-dispatcher-skips-internal-buffers ()
+  "A file-less buffer whose name starts with a space is left alone.
+A buffer visiting a file is dispatched whatever its name."
+  (ltex-plus-bootstrap-test--with-clean-hook
+    (lsp-ltex-plus-enable-for-modes :restrict-to '(text-mode))
+    (should (ltex-plus-bootstrap-test--activations
+             'text-mode '(:name "notes")
+             '(lsp-ltex-plus-check-fileless-buffers t)))
+    (should-not (ltex-plus-bootstrap-test--activations
+                 'text-mode '(:name " notes")
+                 '(lsp-ltex-plus-check-fileless-buffers t)))
+    (should (ltex-plus-bootstrap-test--activations
+             'text-mode '(:name " notes")
+             '(buffer-file-name "/tmp/notes.txt")
+             '(lsp-ltex-plus-check-fileless-buffers t)))))
 
 (provide 'ltex-plus-bootstrap-test)
 ;;; ltex-plus-bootstrap-test.el ends here
